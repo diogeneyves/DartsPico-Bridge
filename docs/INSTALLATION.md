@@ -594,7 +594,11 @@ Avec les dalles : *non vérifié*.
 ## 13. Écran HDMI dédié (facultatif)
 
 Spécification § 9.9, « Écran HDMI dédié » (complément 72) ; [`PROCEDURE.md`](PROCEDURE.md) § 3.
-*Non vérifié* : jamais essayé sur un Pi.
+Essai réel sur le Pi : **constaté par l'auteur les 28 et 29/11/2026**, détail dans
+[`PROCEDURE.md`](PROCEDURE.md) § 3.4 : image sur `HDMI-A-2` (chemin `accelerated`), débranchement et
+rebranchement à chaud, charge de +1,7 % d'un cœur (28/11) ; vidéo d'intro du jeu ouverte par `cvlc`
+sur l'écran du jeu (`HDMI-A-1`), écran du DMD intact, clavier du jeu gardé (29/11).
+*Non vérifié* : les vidéos des fléchettes (seule l'intro a été essayée).
 
 Le service de rendu peut afficher le DMD en plein écran sur un écran branché au **2e port micro-HDMI**
 (sortie `HDMI-A-2`), le jeu restant sur le 1er (`HDMI-A-1`). Coupé par défaut.
