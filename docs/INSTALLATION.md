@@ -557,6 +557,28 @@ Spécification § 9.4 ; [`pi/patches/README.md`](../pi/patches/README.md).
 
 **[À DÉCIDER]** Lancement du jeu patché (lié à son emplacement, section 3).
 
+- **Avant le premier démarrage : `scripts/update_lib.sh`, une fois, à la main** (spécification § 9.8,
+  complément 96 ; *non vérifié sur le Pi*). Tant que ce script existe, le jeu le lance à chaque
+  démarrage et le supprime s'il réussit. Toutes ses étapes passent par `sudo` ; sans sudo sans mot de
+  passe (l'installation de ce guide ne lance pas `scripts/install_on_pi.sh` de l'amont), il échoue
+  à chaque démarrage et le journal du jeu écrit « Erreur lors de l'exécution du script (code 256) ».
+  Le lancer une fois dans un terminal, **après la section 5** (sinon il poserait paho-mqtt par pip
+  par-dessus `python3-paho-mqtt`) ; `sudo` demande le mot de passe de `<utilisateur>`, et il faut le
+  réseau :
+
+  ```bash
+  cd <COPIE-RASPYDARTS> && sh scripts/update_lib.sh && rm scripts/update_lib.sh
+  ```
+
+  Il pose, comme l'installeur de l'amont, ce qui manque parmi : les paquets apt
+  `fonts-noto-color-emoji`, `python3-usb` et `python3-websocket` ; paho-mqtt 2 et
+  Adafruit-Blinka-Raspberry-Pi-PWM par `pip3 install --break-system-packages` (paho-mqtt est sauté
+  si `python3-paho-mqtt` est là) ; la règle udev des pavés USB
+  (`/etc/udev/rules.d/72-raspydarts-usb-pads.rules`) et l'ajout de `<utilisateur>` aux groupes
+  `input` et `plugdev`, valables au prochain branchement du pavé ou à la prochaine session. Ce qui
+  est déjà installé est sauté : un nouveau lancement ne refait rien. Si la commande échoue, le
+  script reste en place : la relancer plus tard. Après le `rm`, `git status` de la copie montre
+  `scripts/update_lib.sh` supprimé, comme après un lancement réussi par le jeu.
 - **Sans configuration du jeu** et sans Blinka (cas d'une installation Pico) : le jeu démarre en mode
   Pico, l'écrit dans son journal et ouvre l'assistant. Le choix **« Carte Pico »** applique le préréglage
   (`[SectionAdvanced] hardware = pico`, boutons, Toys, voyants, `sound_output = hdmi` si la valeur était
@@ -751,6 +773,15 @@ en mode Pico (section 11) :
 
 ```bash
 git -C <COPIE-RASPYDARTS> rev-parse HEAD~11 && git -C <COPIE-RASPYDARTS> status --porcelain
+```
+
+**Avant ce lancement** : le nouveau clone ramène `scripts/update_lib.sh` ; le lancer une fois à la
+main dans la nouvelle copie, comme à la section 11 (complément 96 ; *non vérifié sur le Pi*). Si
+tout est déjà installé, rien n'est fait et aucun mot de passe n'est demandé ; une nouvelle version
+de l'amont peut y ajouter des étapes, et `sudo` demande alors le mot de passe :
+
+```bash
+cd <COPIE-RASPYDARTS> && sh scripts/update_lib.sh && rm scripts/update_lib.sh
 ```
 
 **Retour arrière** : jeu et galerie arrêtés comme ci-dessus, échange inverse des deux copies :
