@@ -346,7 +346,7 @@ Aucune empreinte publiée par GitHub pour v0.0.5 ; contrôlés : taille (2 578 9
 La commande refuse si l'empreinte ne correspond pas, si le nom n'est pas un `i75w_rp2350-…-micropython.uf2`, si la puce n'est pas un RP2350 en QFN60, ou si la 75 W (`<SERIE_I75W>`) n'est pas en BOOTSEL une fois et une seule :
 
 ```bash
-./i75w.sh flash /tmp/bench_i75w/i75w_rp2350-v0.0.5-micropython.uf2 <SHA-256 relevé>
+./i75w.sh flash --micropython /tmp/bench_i75w/i75w_rp2350-v0.0.5-micropython.uf2 <SHA-256 relevé>
 ```
 
 La carte redémarre sous MicroPython. Puis :
