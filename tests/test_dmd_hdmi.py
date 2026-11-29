@@ -191,10 +191,20 @@ class ChoosePathTest(unittest.TestCase):
         self.assertEqual((H.PATH_ACCELERATED, H.PATH_SURFACE), ("accelerated", "surface"))
 
     def test_open_message_names_the_path(self):
-        self.assertEqual(H.open_message(1, (1920, 1080), 15, H.PATH_ACCELERATED),
-                         "full screen on HDMI-A-2 (screen 1, 1920x1080, x15, accelerated)")
-        self.assertEqual(H.open_message(1, (1920, 1080), 15, H.PATH_SURFACE),
-                         "full screen on HDMI-A-2 (screen 1, 1920x1080, x15, surface)")
+        self.assertEqual(H.open_message(1, "HDMI-A-2", (1920, 1080), 15, H.PATH_ACCELERATED),
+                         'full screen on HDMI-A-2, SDL name "HDMI-A-2" '
+                         '(screen 1, 1920x1080, x15, accelerated)')
+        self.assertEqual(H.open_message(1, "HDMI-A-2", (1920, 1080), 15, H.PATH_SURFACE),
+                         'full screen on HDMI-A-2, SDL name "HDMI-A-2" '
+                         '(screen 1, 1920x1080, x15, surface)')
+
+    def test_open_message_gives_the_sdl_name(self):
+        # Complément 90 : nom SDL de l'écran choisi ; début inchangé (la procédure le cherche).
+        name = "Philips Consumer Electronics Company Philips FTV 0x01010101 (HDMI-A-2)"
+        text = H.open_message(1, name, (1920, 1080), 15, H.PATH_ACCELERATED)
+        self.assertTrue(text.startswith("full screen on HDMI-A-2"), text)
+        self.assertEqual(text, 'full screen on HDMI-A-2, SDL name "%s" '
+                               '(screen 1, 1920x1080, x15, accelerated)' % name)
 
 
 class FakeWindow:
@@ -689,6 +699,7 @@ class ScreenModuleTest(unittest.TestCase):
         self.assertNotIn("from_display_module", text)     # le chemin accéléré n'a pas de set_mode
         self.assertEqual(text.count("set_mode("), 1)       # seulement dans le repli
         self.assertNotIn("HDMI-A-1", text)
+        self.assertIn("H.open_message(index, names[index], size,", text)  # complément 90
 
 
 class ConfigTest(unittest.TestCase):

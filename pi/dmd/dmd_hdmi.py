@@ -152,10 +152,12 @@ def open_accelerated(index, make_window, make_renderer, make_texture):
     return window, renderer, texture
 
 
-def open_message(index, size, scale, path):
-    """Texte de la ligne de journal de l'ouverture, avec le chemin de rendu choisi."""
-    return "full screen on %s (screen %d, %dx%d, x%d, %s)" % (
-        OUTPUT_NAME, index, size[0], size[1], scale, path)
+def open_message(index, name, size, scale, path):
+    """Texte de la ligne de journal de l'ouverture : nom SDL de l'écran choisi (complément
+    90) et chemin de rendu. Le début « full screen on HDMI-A-2 » ne change pas (la procédure
+    le cherche)."""
+    return 'full screen on %s, SDL name "%s" (screen %d, %dx%d, x%d, %s)' % (
+        OUTPUT_NAME, name, index, size[0], size[1], scale, path)
 
 
 class FrameDrawer:

@@ -198,7 +198,8 @@ class Screen:
             return False
         self.backend = backend
         self.drawer = H.FrameDrawer(backend)
-        log.info("DMD HDMI : %s", H.open_message(index, size, rect[2] // H.D.WIDTH, self.path))
+        log.info("DMD HDMI : %s", H.open_message(index, names[index], size,
+                                                  rect[2] // H.D.WIDTH, self.path))
         return True
 
     def show(self, frame):
