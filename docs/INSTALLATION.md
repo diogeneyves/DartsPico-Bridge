@@ -558,8 +558,10 @@ Spécification § 9.4 ; [`pi/patches/README.md`](../pi/patches/README.md).
 **[À DÉCIDER]** Lancement du jeu patché (lié à son emplacement, section 3).
 
 - **Avant le premier démarrage : `scripts/update_lib.sh`, une fois, à la main** (spécification § 9.8,
-  compléments 96 et 97 ; *non vérifié sur le Pi*, sauf ce que le complément 97 a constaté). Tant
-  que ce script existe, le jeu le lance à chaque démarrage et le supprime s'il réussit. Toutes ses
+  compléments 96 à 98 ; *non vérifié sur le Pi*, sauf ce que les compléments 97 et 98 ont constaté ;
+  une fois le script supprimé, le journal du jeu n'écrit plus « code 256 », constaté dans une
+  copie d'essai).
+  Tant que ce script existe, le jeu le lance à chaque démarrage et le supprime s'il réussit. Toutes ses
   étapes passent par `sudo` ; sans sudo sans mot de passe (l'installation de ce guide ne lance pas
   `scripts/install_on_pi.sh` de l'amont), il échoue à chaque démarrage et le journal du jeu écrit
   « Erreur lors de l'exécution du script (code 256) ».

@@ -1,7 +1,7 @@
 # Copyright (C) 2026 Gohy Yves
 # Licence : GPL v3 (voir LICENSE à la racine du dépôt).
 """scripts/update_lib.sh du jeu, lancé une fois à la main (spécification § 9.8, compléments 96
-et 97).
+à 98).
 
 Contre la copie de référence (RASPYDARTS_ORIG, lue au commit BASE par git show, en lecture
 seule) : le jeu lance toujours ce script au démarrage (raspydarts.py:114-131) et chaque
@@ -9,7 +9,9 @@ seule) : le jeu lance toujours ce script au démarrage (raspydarts.py:114-131) e
 Garde-fou au prochain changement de BASE. Dans docs/INSTALLATION.md : la commande de lancement
 unique est au § 11 (avant le premier démarrage) et au § 14.3 (nouvelle copie du jeu) ; depuis le
 complément 97, `sudo -v` d'abord et entrée du script sur /dev/null (sans cela, apt-get lancé par
-timeout s'est suspendu sur le terminal : code 124), et le § 11 dit quoi faire après un code 124.
+timeout s'est suspendu sur le terminal : code 124), et le § 11 dit quoi faire après un code 124 ;
+depuis le complément 98, le § 11 dit aussi que, le script supprimé, le journal n'écrit plus
+« code 256 » (constaté dans une copie d'essai).
 """
 
 import subprocess
@@ -88,6 +90,14 @@ class InstallationUpdateLibTest(unittest.TestCase):
         part = section(self.text, "## 11.", "## 12.")
         self.assertIn("module `board`", part)
         self.assertIn("Adafruit-Blinka-Raspberry-Pi-PWM", part)
+
+    def test_code_256_gone_in_section_11(self):
+        # Script supprimé : le journal du jeu n'écrit plus « code 256 », constaté dans une copie
+        # d'essai (complément 98)
+        part = section(self.text, "## 11.", "## 12.")
+        self.assertIn("compléments 97 et 98 ont constaté", part)
+        self.assertIn("une fois le script supprimé, le journal du jeu n'écrit plus « code 256 »", part)
+        self.assertIn("copie d'essai", part)
 
     def test_command_in_section_14_3(self):
         self.assertIn(COMMAND, section(self.text, "### 14.3", "### 14.4"))
