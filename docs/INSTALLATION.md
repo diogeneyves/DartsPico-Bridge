@@ -30,6 +30,7 @@ Valeurs à remplacer par les vôtres :
 | `<SERIE_I75W>` | Numéro de série USB de l'Interstate 75 W sous le firmware C++ (majuscules), relevé à la section 8 ; même marqueur que dans la règle udev |
 | `<utilisateur>` | Compte du Pi sous lequel tournent les deux services (unités systemd) et qui garde les médias |
 | `<PORT>` | Port série d'une carte (`ttyACM0`, `ttyACM1`…), lu dans `/dev/serial/by-id/` |
+| `<ADRESSE-DU-PI>` | Adresse IP du Pi sur le réseau local, par exemple l'une de celles affichées par `hostname -I` ; un téléphone ne résout pas toujours les noms en `.local` |
 
 ## Plan
 
@@ -243,7 +244,11 @@ par tunnel SSH (`curl`, puis navigateur de l'auteur) :
   `8fa61ff`). Arrêt par `kill -9` du PID relevé par `pgrep -af '[r]aspydarts\.py'` (un PID gardé
   dans un fichier peut être périmé) ; la galerie reste lancée.
 
-*Non vérifié* : l'accès depuis un téléphone (QR code), une vraie suppression avec mot de passe, le
+Accès depuis un téléphone sur le même Wi-Fi, à `http://<ADRESSE-DU-PI>:8080/` : galerie en lecture
+seule, sans boutons, **constaté par l'auteur le 29/11/2026** (galerie lancée par le jeu depuis une
+copie d'essai du jeu patché, pas depuis une installation par `apply_patches.sh`).
+
+*Non vérifié* : le QR code, une vraie suppression avec mot de passe, le
 repli sans `systemd-run` (galerie lancée avec le jeu, journal `logs/gallery.log`), la remise à zéro
 des sorties par `hwd` après `kill -9` du jeu.
 
@@ -498,8 +503,9 @@ nombre de LED par canal (`led0_count` : 204 LED de la cible sur J31 ; canaux 1 e
 sudo systemctl start raspydarts-hwd raspydarts-dmd
 ```
 
-Le rendu décode d'abord `Scores` et `SpecialsMoves` (environ 8 s) ; pendant ce temps, la 75 W affiche
-son animation de secours. Journaux :
+Le rendu décode d'abord `Scores` et `SpecialsMoves` (environ 9 s) ; pendant ce temps, la 75 W affiche
+son animation de secours (visible seulement avec les dalles branchées). Avec `hdmi_output = 1`,
+l'écran d'accueil paraît aussi sur l'écran HDMI dédié (section 13). Journaux :
 
 ```bash
 journalctl -u raspydarts-dmd -u raspydarts-hwd -n 50 --no-pager

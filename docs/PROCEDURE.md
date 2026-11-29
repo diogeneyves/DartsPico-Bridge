@@ -186,8 +186,10 @@ ssh -4 pi@raspydarts.local 'pgrep -af hwd_daemon.py'
 ssh -4 pi@raspydarts.local 'sudo systemctl start raspydarts-hwd raspydarts-dmd'
 ```
 
-Le service de rendu décode d'abord `Scores` et `SpecialsMoves` (environ 8 s) : pendant ce temps,
-l'Interstate 75 W affiche son animation de secours, puis l'écran d'accueil « RASPYDARTS » paraît.
+Le service de rendu décode d'abord `Scores` et `SpecialsMoves` (environ 9 s) : pendant ce temps,
+l'Interstate 75 W affiche son animation de secours (visible seulement avec les dalles branchées),
+puis l'écran d'accueil « RASPYDARTS » paraît. Avec `hdmi_output = 1`, l'accueil paraît aussi sur
+l'écran HDMI dédié (`HDMI-A-2`, § 3).
 Journaux (démarrage, décodage et sa durée, état NTP, arrêt et sa cause) :
 
 ```bash
@@ -205,6 +207,24 @@ Arrêt (journalisé avec sa cause, SIGTERM) :
 ```bash
 ssh -4 pi@raspydarts.local 'sudo systemctl stop raspydarts-dmd raspydarts-hwd'
 ```
+
+**Essai réel partiel** (avec l'auteur, le 29/11/2026, de 10:29:49 à 10:33:00 ; complément 92) :
+carte Pico 2 nue (rien de câblé), Interstate 75 W sans dalles (A10 du banc non fait),
+`hdmi_output = 1`, unités non activées.
+
+- Journal, relevé par Claude Code (lecture seule) : connexion MQTT des deux services ; Pico
+  `connected` 57 ms après l'ouverture de `/dev/cible`, 75 W 3 ms après celle de `/dev/dmd` ;
+  18 médias de `Scores` et 42 de `SpecialsMoves` décodés en 9,2 s (8,9 s et 9,0 s aux deux
+  démarrages précédents du même jour) ; DMD virtuel sur `127.0.0.1:8081` ; plein écran sur
+  `HDMI-A-2` (×15) ; NTP synchronisé ; arrêt sur SIGTERM, fin propre des deux unités, `inactive`
+  deux fois. Seul avertissement : pygame construit sans NEON.
+- Accueil « RASPYDARTS », puis Attract Mode avec l'heure, identiques sur `HDMI-A-2` et sur la page
+  du DMD virtuel : **constaté par l'auteur le 29/11/2026**.
+- Charge de `hwd` : 10,7 % d'un cœur sur 190,7 s, démarrage compris ; aucun seuil. Mesure à faire :
+  `top` sur `hwd` en Attract Mode, puis sur un écran fixe (spécification, complément 92).
+- *Non vérifié* : la 75 W à l'œil (dalles jamais branchées), la version du firmware du Pico (`hwd`
+  n'écrit que les changements d'état), la télémétrie de la 75 W, la cible et les boutons (carte
+  Pico non assemblée). Le § 2.5 n'est pas fait.
 
 ### 2.5 Activation au démarrage du Pi
 
