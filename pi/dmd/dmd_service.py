@@ -238,7 +238,15 @@ class NtpStatus:
 # --- MQTT ------------------------------------------------------------------------------------
 
 def _paho():
-    import paho.mqtt.client as mqtt       # paho-mqtt 2, comme le jeu et hwd
+    """paho-mqtt 2, comme le jeu et hwd ; manquant : arrêt avec un message (complément 90)."""
+    try:
+        import paho.mqtt.client as mqtt
+    except ImportError:
+        raise SystemExit("service de rendu : paho-mqtt 2 est requis "
+                         "(paquet apt python3-paho-mqtt)") from None
+    if not hasattr(mqtt, "CallbackAPIVersion"):
+        raise SystemExit("service de rendu : paho-mqtt 2 est requis (version 1.x installée ; "
+                         "paquet apt python3-paho-mqtt)")
     return mqtt
 
 
@@ -475,12 +483,24 @@ def load_renderer(factory, args, should_stop=None, clock=time.monotonic):
     return renderer
 
 
+def _render_module():
+    """dmd_render (Pillow), importé seulement ici ; Pillow manquant : arrêt avec un message
+    (complément 90). Toute autre erreur d'import remonte telle quelle."""
+    try:
+        import dmd_render
+    except ImportError as error:
+        if (error.name or "").split(".")[0] != "PIL":
+            raise
+        raise SystemExit("service de rendu : Pillow est requis (paquet apt python3-pil)") from None
+    return dmd_render
+
+
 def main(argv=None):
     args = parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     shutdown = ShutdownRequest()
     shutdown.install()                      # avant le décodage : un SIGTERM l'interrompt
-    import dmd_render                       # Pillow, seulement ici
+    dmd_render = _render_module()           # Pillow, seulement ici
     renderer = load_renderer(dmd_render.Renderer, args, should_stop=shutdown)
     if shutdown():
         log.info("DMD : stopped during decoding (%s)", shutdown.cause)

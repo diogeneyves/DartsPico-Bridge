@@ -180,9 +180,10 @@ def _paho():
     try:
         import paho.mqtt.client as mqtt    # importé seulement quand le démon tourne vraiment
     except ImportError:
-        raise SystemExit("hwd : paho-mqtt 2 est requis (pip install 'paho-mqtt>=2')") from None
+        raise SystemExit("hwd : paho-mqtt 2 est requis (paquet apt python3-paho-mqtt)") from None
     if not hasattr(mqtt, "CallbackAPIVersion"):
-        raise SystemExit("hwd : paho-mqtt 2 est requis (version 1.x installée)")
+        raise SystemExit("hwd : paho-mqtt 2 est requis (version 1.x installée ; "
+                         "paquet apt python3-paho-mqtt)")
     return mqtt
 
 
