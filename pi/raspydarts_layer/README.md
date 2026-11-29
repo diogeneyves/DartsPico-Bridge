@@ -15,7 +15,7 @@ Ce sont des fichiers **nouveaux** : les modifications des fichiers existants de 
   - `shared/pico_proto.py` (protocole du Pico).
 
   Sans eux, `cpico` ne s'importe pas. Le test `SharedAndInstall.test_import_when_installed_in_include` vérifie cette disposition.
-- Dépendance : `paho-mqtt>=2`, déjà demandée par RaspyDarts (`requirements.txt:29`).
+- Dépendance : `paho-mqtt>=2`, déjà demandée par RaspyDarts (`requirements.txt:29`) ; sur le Pi, paquet apt `python3-paho-mqtt` (complément 90).
 
 ## `shims/` : seulement pour les serveurs LED, jamais pour le jeu
 

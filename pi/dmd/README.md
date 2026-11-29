@@ -96,7 +96,7 @@ nom (`choose_display`), branchement relu toutes les 5 s (`Connector`). `dmd_hdmi
 couche pygame mince, **non testée hors du Pi** (ni le Mac ni la CI n'ont pygame). Depuis le complément 73 : image RGB565 copiée telle quelle dans une surface 16 bits
 (`MASKS`), agrandie en C, seule la bande mise à jour, image identique non redessinée. Complément 74 : rendu accéléré
 d'abord (texture 128 × 32 agrandie par le GPU, `pygame._sdl2.video`), repli sur la surface 16 bits ;
-chemin (`accelerated` ou `surface`) écrit dans la ligne « full screen on HDMI-A-2 … ». Complément 75 : le chemin
+chemin (`accelerated` ou `surface`) écrit dans la ligne « full screen on HDMI-A-2 … » (complément 90 : avec le nom SDL de l'écran, `SDL name "…"`). Complément 75 : le chemin
 accéléré ouvre sa propre fenêtre `pygame._sdl2.video.Window` (plein écran sur le bureau de
 l'écran choisi, sans `set_mode`) ; en cas d'échec, elle est fermée et le chemin `set_mode` prend le relais.
 Procédure : `docs/PROCEDURE.md`, § 3. Tests : `tests/test_dmd_hdmi.py`.

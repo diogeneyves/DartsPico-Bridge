@@ -114,8 +114,12 @@ sont **installées sans être activées** : l'activation se fait à l'essai rée
 - **Configurations** : `/etc/raspydarts/hwd.toml` et `/etc/raspydarts/dmd.toml`, écrites depuis
   `pi/hwd/hwd.example.toml` et `pi/dmd/dmd.example.toml` **seulement si elles manquent** (jamais
   écrasées). Une clé inconnue refuse le fichier : le service s'arrête avec un message.
-- **Dépendances** (installées par le jeu, `scripts/install_on_pi.sh` de RaspyDarts 4.6.5) : le
-  `python3` du système, Pillow (`python3-pil` 11.1.0) et paho-mqtt 2 (pip) ; Mosquitto en local
+- **Dépendances** (complément 90) : le `python3` du système, avec les paquets apt
+  `python3-paho-mqtt`, `python3-pil` et `python3-pygame` (pygame : écran HDMI dédié seulement),
+  `sudo apt install python3-paho-mqtt python3-pil python3-pygame` ([`INSTALLATION.md`](INSTALLATION.md)
+  § 5) ; `--apply` les contrôle avant tout envoi (code de sortie 3 si paho-mqtt 2, Pillow ou
+  `tomllib` manque ; pygame : avertissement). Un module manquant arrête le service avec un message
+  en français (`paquet apt …`), relancé par systemd toutes les 2 s ; Mosquitto en local
   (`sudo apt install mosquitto mosquitto-clients`, spécification § 9.4). `shared/dmd_proto.py` et
   `shared/pico_proto.py` sont copiés avec le code : les deux services les trouvent par `../../shared`.
 - **Médias** : `~/dmd-medias` de l'utilisateur des unités (§ 1), clé `dmd_media_dir`.
@@ -399,7 +403,7 @@ ssh -4 pi@raspydarts.local 'sudo systemctl restart raspydarts-dmd'
 ```
 
 Journal (attendu : `HDMI screen output on (HDMI-A-2)`, puis `HDMI-A-2 connected` et
-`full screen on HDMI-A-2`) :
+`full screen on HDMI-A-2, SDL name "…"`, avec le nom de l'écran vu par SDL, complément 90) :
 
 ```bash
 ssh -4 pi@raspydarts.local 'journalctl -u raspydarts-dmd -n 30 --no-pager'
@@ -418,12 +422,16 @@ Pour couper : `hdmi_output = 0`, puis relancer le service.
   centrée sur fond noir.
 - Jamais en rejeu (`--replay`) : la clé est ignorée.
 
-### 3.4 Essai réel sur place (à faire, avec l'auteur)
+### 3.4 Essai réel sur place (avec l'auteur ; complément 90)
 
-- Image sur l'écran du DMD, et nom de l'écran vu par SDL (journal) ; débranchement et
-  rebranchement à chaud.
+- Image sur l'écran du DMD (chemin `accelerated`), débranchement et rebranchement à chaud :
+  **constaté par l'auteur le 28/11/2026**. Nom de l'écran vu par SDL : écrit dans la ligne
+  `full screen on HDMI-A-2, SDL name "…"` depuis le complément 90, à relever au prochain essai.
 - Vidéos du jeu : `cvlc` les ouvre en plein écran sans choisir l'écran (limite acceptée) ;
-  vérifier sur lequel elles paraissent.
-- Clavier du jeu : vérifier qu'il garde la main quand l'écran du DMD s'ouvre.
-- Charge du processeur, en partie, **avec et sans** l'écran (par exemple `top -b -n 5 -d 2`) ;
+  vérifier sur lequel elles paraissent : **à faire**.
+- Clavier du jeu : il garde la main quand l'écran du DMD s'ouvre : **constaté par l'auteur le
+  29/11/2026**.
+- Écran du DMD fixé à `HDMI-A-2` dans le code : pas de clé pour en choisir un autre (complément 90).
+- Charge du processeur (**constaté par l'auteur le 28/11/2026** : +1,7 % d'un cœur), en partie,
+  **avec et sans** l'écran (par exemple `top -b -n 5 -d 2`) ;
   seuil : **+5 % d'un cœur** au plus.

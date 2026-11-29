@@ -9,7 +9,7 @@ Lancé à la main sur le Pi ; écrit le journal du mode rejeu du service de rend
 
 Premier délai 0, une ligne vidée sur disque par message. Contenu non UTF-8
 décodé avec remplacement, retours à la ligne remplacés par une espace (chacun
-journalisé une fois). paho-mqtt 2, déjà sur le Pi par le jeu.
+journalisé une fois). paho-mqtt 2 : paquet apt python3-paho-mqtt (complément 90).
 
     python3 tools/dmd_record.py -o partie.txt        (Ctrl-C pour arrêter)
 """

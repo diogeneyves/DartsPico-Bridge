@@ -18,4 +18,4 @@ Lancement (sur le Pi, ou sur un PC avec le faux Pico) :
 python3 pi/hwd/hwd_daemon.py --config pi/hwd/hwd.example.toml --pico /dev/ttys003 --dmd /dev/ttys004
 ```
 
-Dépendances : Python 3.11 ou plus récent (`tomllib`), `paho-mqtt>=2` et un broker MQTT local. Les tests n'ont besoin ni de paho ni de broker.
+Dépendances : Python 3.11 ou plus récent (`tomllib`), paho-mqtt 2 (paquet apt `python3-paho-mqtt`, complément 90) et un broker MQTT local. Les tests n'ont besoin ni de paho ni de broker.

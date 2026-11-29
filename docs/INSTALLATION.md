@@ -100,8 +100,9 @@ Version de référence : dépôt `https://github.com/rmdelcelier/RaspyDarts`, co
 **[MANQUE]** Installation du jeu d'origine par son script `scripts/install_on_pi.sh` : le dépôt ne la
 décrit pas. Ce que la spécification en dit :
 
-- il installe les dépendances Python du jeu, dont Pillow (`python3-pil` 11.1.0) et paho-mqtt 2
-  ([`PROCEDURE.md`](PROCEDURE.md) § 2, spécification § 9.9) ;
+- il installe les dépendances Python du jeu, dont Pillow (`python3-pil` 11.1.0) et paho-mqtt 2 par
+  pip ([`PROCEDURE.md`](PROCEDURE.md) § 2, spécification § 9.9) ; les services de ce dépôt ne
+  comptent pas sur lui : leurs paquets s'installent à la section 5 (complément 90) ;
 - il crée `/etc/sudoers.d/010_raspydarts-nopasswd` (`NOPASSWD: ALL`, spécification § 9.8) ;
 - il extrait une archive d'exemple qui ne contient que `themes/`, sans configuration du jeu (§ 9.4).
 
@@ -257,14 +258,25 @@ local (127.0.0.1 et ::1, port 1883), ce que demandent `hwd`, le jeu et les serve
 sudo apt install mosquitto mosquitto-clients
 ```
 
-Pillow et paho-mqtt 2 viennent de l'installation du jeu (section 3). Contrôle :
+Dépendances Python de `hwd` et du service de rendu (spécification, complément 90), pour le
+`python3` du système (`/usr/bin/python3`, celui des unités) : paho-mqtt 2, Pillow et pygame
+(pygame ne sert qu'à l'écran HDMI dédié, `hdmi_output = 1`, section 13) :
 
 ```bash
-python3 -c "import PIL; print(PIL.__version__)"
+sudo apt install python3-paho-mqtt python3-pil python3-pygame
+```
+
+Sur le Pi de l'auteur, Pillow et pygame étaient déjà présents ; seul `python3-paho-mqtt` a été
+installé (constaté par l'auteur le 28/11/2026 : sans lui, `raspydarts-dmd` plantait en boucle).
+`tools/install_services.sh --apply` contrôle ces modules avant tout envoi (section 9). Contrôle à
+la main :
+
+```bash
+/usr/bin/python3 -c "import paho.mqtt.client, PIL, tomllib; print('paho-mqtt, Pillow, tomllib présents')"
 ```
 
 ```bash
-python3 -c "import paho.mqtt.client; print('paho-mqtt présent')"
+dpkg -l python3-paho-mqtt python3-pil python3-pygame
 ```
 
 ## 6. Carte Pico : MicroPython et firmware
@@ -436,7 +448,11 @@ Spécification § 9.5 et § 9.9 (50e complément) ; [`PROCEDURE.md`](PROCEDURE.m
 
 **[À ADAPTER]** `tools/install_services.sh --apply` se lance depuis un Mac et installe par SSH, avec
 trois options obligatoires : `--user <utilisateur>`, `--pico-serial <SERIE_PICO>` (minuscules) et
-`--i75w-serial <SERIE_I75W>` (majuscules). Ce qu'il fait sur le Pi, avec `sudo` :
+`--i75w-serial <SERIE_I75W>` (majuscules). Avant tout envoi, il contrôle sur le Pi, sans `sudo`, les
+modules Python de la section 5 (`tools/check_pi_imports.py`, complément 90) : paho-mqtt 2, Pillow ou
+`tomllib` manquant : rien n'est envoyé, code de sortie 3 (installer les paquets que le message
+donne, puis relancer) ; pygame manquant : avertissement seulement. Ce qu'il fait ensuite sur le Pi,
+avec `sudo` :
 
 - copie des fichiers de `pi/hwd`, `pi/dmd` et `shared` dans `/opt/dartspico-bridge/` (même structure que
   le dépôt), à root, dossiers 755, fichiers 644, et la révision dans `/opt/dartspico-bridge/REVISION` ;
@@ -585,7 +601,8 @@ Le service de rendu peut afficher le DMD en plein écran sur un écran branché 
    sudo systemctl restart raspydarts-dmd
    ```
 
-3. Journal attendu : `HDMI screen output on (HDMI-A-2)`, puis `full screen on HDMI-A-2`.
+3. Journal attendu : `HDMI screen output on (HDMI-A-2)`, puis `full screen on HDMI-A-2, SDL name "…"`
+   (nom de l'écran vu par SDL, complément 90).
 
 ## 14. Mise à jour
 

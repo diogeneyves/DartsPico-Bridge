@@ -35,7 +35,7 @@ Arrêt par Ctrl-C ou SIGTERM.
 ## Enregistreur des messages du DMD
 
 `dmd_record.py` (spécification § 9.9, 47e complément) : lancé à la main sur le Pi, abonné à
-`raspydarts/dmd` et `raspy2dmd` (paho-mqtt 2, installé par le jeu), il écrit le journal du mode
+`raspydarts/dmd` et `raspy2dmd` (paho-mqtt 2, paquet apt `python3-paho-mqtt`, complément 90), il écrit le journal du mode
 rejeu du service de rendu (`<délai en s> <sujet> <contenu>`, une ligne par message) :
 
 ```bash
