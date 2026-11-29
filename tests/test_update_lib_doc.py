@@ -1,12 +1,15 @@
 # Copyright (C) 2026 Gohy Yves
 # Licence : GPL v3 (voir LICENSE à la racine du dépôt).
-"""scripts/update_lib.sh du jeu, lancé une fois à la main (spécification § 9.8, complément 96).
+"""scripts/update_lib.sh du jeu, lancé une fois à la main (spécification § 9.8, compléments 96
+et 97).
 
 Contre la copie de référence (RASPYDARTS_ORIG, lue au commit BASE par git show, en lecture
 seule) : le jeu lance toujours ce script au démarrage (raspydarts.py:114-131) et chaque
 « sudo pip3 install » du script porte --break-system-packages (sinon refus PEP 668 sous Trixie).
 Garde-fou au prochain changement de BASE. Dans docs/INSTALLATION.md : la commande de lancement
-unique est au § 11 (avant le premier démarrage) et au § 14.3 (nouvelle copie du jeu).
+unique est au § 11 (avant le premier démarrage) et au § 14.3 (nouvelle copie du jeu) ; depuis le
+complément 97, `sudo -v` d'abord et entrée du script sur /dev/null (sans cela, apt-get lancé par
+timeout s'est suspendu sur le terminal : code 124), et le § 11 dit quoi faire après un code 124.
 """
 
 import subprocess
@@ -17,7 +20,8 @@ import _orig
 import _paths
 
 INSTALLATION = Path(_paths.ROOT) / "docs" / "INSTALLATION.md"
-COMMAND = "cd <COPIE-RASPYDARTS> && sh scripts/update_lib.sh && rm scripts/update_lib.sh"
+COMMAND = ("cd <COPIE-RASPYDARTS> && sudo -v && sh scripts/update_lib.sh </dev/null"
+           " && rm scripts/update_lib.sh")
 
 
 def show(relpath):
@@ -69,6 +73,14 @@ class InstallationUpdateLibTest(unittest.TestCase):
         self.assertIn(COMMAND, part)
         self.assertIn("non vérifié sur le Pi", part)
         self.assertIn("code 256", part)
+
+    def test_code_124_in_section_11(self):
+        # Après un arrêt par timeout (code 124) : vérifier dpkg, le réparer si besoin, relancer
+        # (complément 97)
+        part = section(self.text, "## 11.", "## 12.")
+        self.assertIn("124", part)
+        self.assertIn("sudo dpkg --audit", part)
+        self.assertIn("sudo dpkg --configure -a", part)
 
     def test_blinka_means_board_in_section_11(self):
         # « Sans Blinka » : module board d'Adafruit-Blinka (patch 0001), que le paquet PWM posé

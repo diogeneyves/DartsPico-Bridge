@@ -558,17 +558,24 @@ Spécification § 9.4 ; [`pi/patches/README.md`](../pi/patches/README.md).
 **[À DÉCIDER]** Lancement du jeu patché (lié à son emplacement, section 3).
 
 - **Avant le premier démarrage : `scripts/update_lib.sh`, une fois, à la main** (spécification § 9.8,
-  complément 96 ; *non vérifié sur le Pi*). Tant que ce script existe, le jeu le lance à chaque
-  démarrage et le supprime s'il réussit. Toutes ses étapes passent par `sudo` ; sans sudo sans mot de
-  passe (l'installation de ce guide ne lance pas `scripts/install_on_pi.sh` de l'amont), il échoue
-  à chaque démarrage et le journal du jeu écrit « Erreur lors de l'exécution du script (code 256) ».
+  compléments 96 et 97 ; *non vérifié sur le Pi*, sauf ce que le complément 97 a constaté). Tant
+  que ce script existe, le jeu le lance à chaque démarrage et le supprime s'il réussit. Toutes ses
+  étapes passent par `sudo` ; sans sudo sans mot de passe (l'installation de ce guide ne lance pas
+  `scripts/install_on_pi.sh` de l'amont), il échoue à chaque démarrage et le journal du jeu écrit
+  « Erreur lors de l'exécution du script (code 256) ».
   Le lancer une fois dans un terminal, **après la section 5** (sinon il poserait paho-mqtt par pip
-  par-dessus `python3-paho-mqtt`) ; `sudo` demande le mot de passe de `<utilisateur>`, et il faut le
-  réseau :
+  par-dessus `python3-paho-mqtt`) ; `sudo -v` demande d'abord le mot de passe de `<utilisateur>`, et
+  il faut le réseau :
 
   ```bash
-  cd <COPIE-RASPYDARTS> && sh scripts/update_lib.sh && rm scripts/update_lib.sh
+  cd <COPIE-RASPYDARTS> && sudo -v && sh scripts/update_lib.sh </dev/null && rm scripts/update_lib.sh
   ```
+
+  `</dev/null` est nécessaire : sans lui, `apt-get`, lancé par le script à travers `timeout`, s'est
+  suspendu sur le terminal et a été arrêté au bout de 10 minutes, code 124 (constaté le 29/11/2026).
+  Si le mot de passe est demandé de nouveau en cours de route, le donner. Après un code 124, lancer
+  `sudo dpkg --audit` ; s'il affiche quelque chose, lancer `sudo dpkg --configure -a` ; puis relancer
+  la commande : ce qui est déjà installé est sauté.
 
   Il pose, comme l'installeur de l'amont, ce qui manque parmi : les paquets apt
   `fonts-noto-color-emoji`, `python3-usb` et `python3-websocket` ; paho-mqtt 2 et
@@ -778,12 +785,13 @@ git -C <COPIE-RASPYDARTS> rev-parse HEAD~11 && git -C <COPIE-RASPYDARTS> status 
 ```
 
 **Avant ce lancement** : le nouveau clone ramène `scripts/update_lib.sh` ; le lancer une fois à la
-main dans la nouvelle copie, comme à la section 11 (complément 96 ; *non vérifié sur le Pi*). Si
-tout est déjà installé, rien n'est fait et aucun mot de passe n'est demandé ; une nouvelle version
-de l'amont peut y ajouter des étapes, et `sudo` demande alors le mot de passe :
+main dans la nouvelle copie, comme à la section 11 (compléments 96 et 97 ; *non vérifié sur le Pi*).
+`sudo -v` demande le mot de passe dans tous les cas ; si tout est déjà installé, rien d'autre n'est
+fait (une nouvelle version de l'amont peut y ajouter des étapes). Blocage, code 124 et relance :
+voir la section 11.
 
 ```bash
-cd <COPIE-RASPYDARTS> && sh scripts/update_lib.sh && rm scripts/update_lib.sh
+cd <COPIE-RASPYDARTS> && sudo -v && sh scripts/update_lib.sh </dev/null && rm scripts/update_lib.sh
 ```
 
 **Retour arrière** : jeu et galerie arrêtés comme ci-dessus, échange inverse des deux copies :
