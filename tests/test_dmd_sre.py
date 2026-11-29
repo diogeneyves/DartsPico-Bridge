@@ -412,9 +412,10 @@ class InstallScriptTest(unittest.TestCase):
         self.assertIn("exit 0", self.text[dry_end:dry_end + 200])
         code = "\n".join(l for l in self.text.splitlines() if not l.lstrip().startswith("#"))
         dry = code.index('if [ "$APPLY" -eq 0 ]; then')
-        for call in ('ssh -4 "$HOST"', 'ssh -4 -t "$HOST"'):     # les deux appels de --apply
+        for call in ('ssh -4 "$HOST"', 'ssh -4 -t "$HOST"'):     # les appels de --apply
             self.assertGreater(code.index(call), dry)
-        self.assertEqual(code.count('ssh -4 "$HOST"') + code.count('ssh -4 -t "$HOST"'), 2)
+        # contrôle des modules (complément 90), envoi de l'archive, installation
+        self.assertEqual(code.count('ssh -4 "$HOST"') + code.count('ssh -4 -t "$HOST"'), 3)
         self.assertIn('APPLY=0', code)
 
     def test_units_never_enabled_nor_started(self):

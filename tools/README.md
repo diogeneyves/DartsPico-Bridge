@@ -64,7 +64,10 @@ tools/sync_medias.sh --source "/chemin/des/medias"
 `dmd.toml`. Essai à blanc par défaut, sans aucune connexion ; installation par `ssh -4` et `sudo`
 seulement avec `--apply`. Options obligatoires (complément 77) : `--user` (utilisateur des unités ;
 groupe principal lu sur le Pi), `--pico-serial` (minuscules) et `--i75w-serial` (majuscules), qui
-remplissent les marqueurs des unités et de la règle udev. Lancé depuis le Mac par l'auteur seul :
+remplissent les marqueurs des unités et de la règle udev. Avec `--apply`, avant tout envoi,
+`check_pi_imports.py` contrôle les modules Python sur le Pi (`/usr/bin/python3`, sans sudo,
+complément 90) : paho-mqtt 2, Pillow ou `tomllib` manquant : rien n'est envoyé, code de sortie 3 ;
+pygame manquant : avertissement seulement. Lancé depuis le Mac par l'auteur seul :
 
 ```bash
 tools/install_services.sh --user <utilisateur> --pico-serial <SERIE_PICO> --i75w-serial <SERIE_I75W>

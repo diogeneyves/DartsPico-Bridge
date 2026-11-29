@@ -8,7 +8,10 @@
 #
 # - essai à blanc par défaut : rien n'est envoyé au Pi, aucune connexion SSH ; le script
 #   affiche ce qui serait copié et écrit ;
-# - --apply : envoie une archive au Pi par « ssh -4 », puis, par « ssh -4 -t » et sudo (mot de
+# - --apply : contrôle d'abord les modules Python sur le Pi (tools/check_pi_imports.py par
+#   « ssh -4 », avec /usr/bin/python3, celui des unités, sans sudo ; complément 90) :
+#   paho-mqtt 2, Pillow ou tomllib manquant : rien n'est envoyé ; pygame manquant :
+#   avertissement ; puis envoie une archive au Pi par « ssh -4 », puis, par « ssh -4 -t » et sudo (mot de
 #   passe tapé par l'auteur) :
 #     * code (pi/hwd, pi/dmd, shared, fichiers suivis par git) dans /opt/dartspico-bridge/,
 #       à root, dossiers 755, fichiers 644, et la révision dans /opt/dartspico-bridge/REVISION ;
@@ -28,8 +31,9 @@
 # - options --user, --pico-serial et --i75w-serial obligatoires, essai à blanc compris ; casse
 #   des séries contrôlée (udev compare ATTRS{serial} octet par octet).
 #
-# Codes de sortie : 0 bon, 1 échec de l'envoi ou de l'installation, 2 dépôt incomplet ou
-# marqueur udev absent ou restant, 64 usage.
+# Codes de sortie : 0 bon, 1 échec du contrôle des modules, de l'envoi ou de l'installation,
+# 2 dépôt incomplet ou marqueur udev absent ou restant, 3 module Python manquant sur le Pi
+# (rien n'est envoyé), 64 usage.
 
 set -euo pipefail
 
@@ -62,7 +66,11 @@ Installe hwd et le service de rendu du DMD sur le Pi, sans activer les unités.
   --i75w-serial SÉRIE   numéro de série USB de l'Interstate 75 W sous le firmware C++,
                         16 chiffres hexadécimaux en majuscules (obligatoire)
   --apply               installation réelle (ssh -4, puis sudo sur le Pi) ; sans cette
-                        option, essai à blanc : rien n'est envoyé, aucune connexion
+                        option, essai à blanc : rien n'est envoyé, aucune connexion.
+                        Avant tout envoi, contrôle des modules Python sur le Pi, sans
+                        sudo : paho-mqtt 2 (python3-paho-mqtt), Pillow (python3-pil) ou
+                        tomllib manquant : rien n'est envoyé, code 3 ; pygame
+                        (python3-pygame) manquant : avertissement seulement
   --host HÔTE           hôte SSH (défaut : pi@raspydarts.local)
   -h, --help            cette aide
 
@@ -112,7 +120,7 @@ done < <(git ls-files -z -- "${CODE_DIRS[@]}")
 required=(pi/hwd/hwd_daemon.py pi/hwd/hwd.example.toml pi/dmd/dmd_service.py
           pi/dmd/dmd.example.toml shared/dmd_proto.py shared/pico_proto.py
           pi/systemd/raspydarts-hwd.service pi/systemd/raspydarts-dmd.service
-          pi/systemd/fill_units.sh "$UDEV_RULE")
+          pi/systemd/fill_units.sh tools/check_pi_imports.py "$UDEV_RULE")
 for file in "${required[@]}"; do
     if [ ! -f "$file" ]; then
         echo "install_services : fichier absent du dépôt : $file" >&2
@@ -160,6 +168,18 @@ done
 if [ "$APPLY" -eq 0 ]; then
     echo "Essai à blanc terminé : rien n'a été envoyé au Pi."
     exit 0
+fi
+
+# Modules Python sur le Pi, avant tout envoi (complément 90) : sans sudo, python3 des unités
+echo "Contrôle des modules Python sur $HOST (/usr/bin/python3)..."
+check_rc=0
+ssh -4 "$HOST" "/usr/bin/python3 -I -" < tools/check_pi_imports.py || check_rc=$?
+if [ "$check_rc" -eq 3 ]; then
+    echo "install_services : modules Python manquants sur le Pi (ci-dessus) : rien n'est envoyé" >&2
+    exit 3
+elif [ "$check_rc" -ne 0 ]; then
+    echo "install_services : échec du contrôle des modules Python (code $check_rc) : rien n'est envoyé" >&2
+    exit 1
 fi
 
 stage="$(mktemp -d)"

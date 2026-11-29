@@ -33,6 +33,7 @@ GOOD = ["--user", "joueur", "--pico-serial", PICO, "--i75w-serial", I75W]
 FAKE_SSH = """#!/bin/sh
 echo "ssh $*" >> "$FAKE_LOG"
 case "$*" in
+  *"/usr/bin/python3 -I -"*) cat > /dev/null ;;
   *"cat >"*) cat > "$FAKE_ARCHIVE" ;;
 esac
 exit 0
@@ -115,7 +116,8 @@ class ApplyArchiveTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         with open(self.log, encoding="utf-8") as f:
             calls = f.read().splitlines()
-        self.assertEqual(len(calls), 2, calls)
+        self.assertEqual(len(calls), 3, calls)    # contrôle des modules (complément 90), envoi, installation
+        self.assertIn("/usr/bin/python3 -I -", calls[0])
         self.assertTrue(all("essai@hote.invalid" in c for c in calls))
         files = {}
         with tarfile.open(self.archive, "r:gz") as tar:
@@ -150,13 +152,13 @@ class UdevMarkerRefusalTest(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.repo = Path(self.tmp.name) / "depot"
-        for part in ("tools/install_services.sh", "pi/hwd", "pi/dmd", "pi/systemd", "pi/udev", "shared"):
+        for part in ("tools/install_services.sh", "tools/check_pi_imports.py", "pi/hwd", "pi/dmd", "pi/systemd", "pi/udev", "shared"):
             src = ROOT / part
             dst = self.repo / part
             if src.is_dir():
                 shutil.copytree(src, dst, ignore=shutil.ignore_patterns("__pycache__"))
             else:
-                dst.parent.mkdir(parents=True)
+                dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(src, dst)
         subprocess.run(["git", "init", "-q"], cwd=self.repo, check=True)
         subprocess.run(["git", "add", "-A"], cwd=self.repo, check=True)
