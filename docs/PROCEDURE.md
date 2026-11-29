@@ -220,11 +220,31 @@ carte Pico 2 nue (rien de câblé), Interstate 75 W sans dalles (A10 du banc non
   deux fois. Seul avertissement : pygame construit sans NEON.
 - Accueil « RASPYDARTS », puis Attract Mode avec l'heure, identiques sur `HDMI-A-2` et sur la page
   du DMD virtuel : **constaté par l'auteur le 29/11/2026**.
-- Charge de `hwd` : 10,7 % d'un cœur sur 190,7 s, démarrage compris ; aucun seuil. Mesure à faire :
-  `top` sur `hwd` en Attract Mode, puis sur un écran fixe (spécification, complément 92).
+- Charge de `hwd` : 10,7 % d'un cœur sur 190,7 s, démarrage compris ; aucun seuil. ~~Mesure à
+  faire : `top` sur `hwd` en Attract Mode, puis sur un écran fixe (spécification, complément 92).~~
+  Mesurée ensuite, voir « Charge de `hwd` » ci-dessous (complément 94).
 - *Non vérifié* : la 75 W à l'œil (dalles jamais branchées), la version du firmware du Pico (`hwd`
   n'écrit que les changements d'état), la télémétrie de la 75 W, la cible et les boutons (carte
   Pico non assemblée). Le § 2.5 n'est pas fait.
+
+**Charge de `hwd`** (mesurée par l'auteur le 29/11/2026 vers 11 h 35, depuis le Terminal du Mac ;
+complément 94) : services réels `raspydarts-hwd` et `raspydarts-dmd`, révision `4d33442`, vrai Pico
+et Interstate 75 W branchés, dalles non branchées ; démarrages et arrêt par `sudo`, lancés par
+l'auteur. La commande, lancée sur le Pi, lit deux fois à 60 s d'écart le temps de calcul cumulé de
+l'unité, en nanosecondes (6e8 = 60 s × 1e9 ns / 100) :
+
+```bash
+a=$(systemctl show -p CPUUsageNSec --value raspydarts-hwd); sleep 60; b=$(systemctl show -p CPUUsageNSec --value raspydarts-hwd); awk "BEGIN{printf \"hwd : %.1f %% d un coeur\n\", ($b-$a)/6e8}"
+```
+
+1. `raspydarts-hwd` seul démarré, attente de 20 s, puis la commande : **3,4 % d'un cœur**.
+2. `raspydarts-dmd` démarré en plus, attente de 30 s (décodage d'environ 9 s), puis la même
+   commande : **11,9 % d'un cœur**. Ce qui était affiché pendant cette mesure : *non noté*.
+
+Répartition **estimée, non mesurée** : environ 3,4 % pour `hwd` sans le service de rendu et
+environ 8,5 % pour les images reçues (comparaison des tuiles et `encode_tile`, en Python) ; le fil
+MQTT et la lecture du port du Pico ne sont pas isolés. *À faire* : la mesure sur un écran fixe,
+sans images. Aucun seuil (spécification, point 32 du § 12).
 
 ### 2.5 Activation au démarrage du Pi
 
