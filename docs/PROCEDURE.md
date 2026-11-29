@@ -209,7 +209,7 @@ ssh -4 pi@raspydarts.local 'sudo systemctl stop raspydarts-dmd raspydarts-hwd'
 ```
 
 **Essai réel partiel** (avec l'auteur, le 29/11/2026, de 10:29:49 à 10:33:00 ; complément 92) :
-carte Pico 2 nue (rien de câblé), Interstate 75 W sans dalles (A10 du banc non fait),
+carte Pico 2 sans câblage (rien de câblé), Interstate 75 W sans dalles (A10 du banc non fait),
 `hdmi_output = 1`, unités non activées.
 
 - Journal, relevé par Claude Code (lecture seule) : connexion MQTT des deux services ; Pico
