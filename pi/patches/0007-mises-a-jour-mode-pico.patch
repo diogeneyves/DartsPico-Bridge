@@ -1,4 +1,4 @@
-From 50106c0b5271807c8767cb7a3c44d19accde60cb Mon Sep 17 00:00:00 2001
+From 3a38172d1aae0eb16348298e074b366da3c8f393 Mon Sep 17 00:00:00 2001
 From: Gohy Yves <6154641+diogeneyves@users.noreply.github.com>
 Date: Sun, 22 Nov 2026 08:03:20 +0100
 Subject: [PATCH] Updates: disable them in Pico board mode
@@ -17,13 +17,13 @@ In Pico board mode ([SectionAdvanced] hardware = pico):
   and the version note (version_note: main screen and score sub-menu) hidden.
 In normal mode, behaviour identical to the original.
 ---
- include/cdmdmenu.py | 35 +++++++++++++++++++++++++++++++++--
+ include/cdmdmenu.py | 45 +++++++++++++++++++++++++++++++++++++++++----
  include/cscreen.py  |  9 +++++++++
  raspydarts.py       | 14 ++++++++++++--
- 3 files changed, 54 insertions(+), 4 deletions(-)
+ 3 files changed, 62 insertions(+), 6 deletions(-)
 
 diff --git a/include/cdmdmenu.py b/include/cdmdmenu.py
-index 3f372b5..553d91d 100644
+index 3f372b5..64a9a7b 100644
 --- a/include/cdmdmenu.py
 +++ b/include/cdmdmenu.py
 @@ -24,6 +24,30 @@ def translate(screen, key):
@@ -67,7 +67,7 @@ index 3f372b5..553d91d 100644
      newer = style is not None and cdmdscore.NEEDS.get(style, (0,)) > cdmdscore.NEEDED
      known = cdmdscore.style_known(style) if newer else cdmdscore.styles_known()
      if known is True:
-@@ -149,6 +176,7 @@ def raspy2dmd_menu(screen, dispatcher):
+@@ -149,13 +176,20 @@ def raspy2dmd_menu(screen, dispatcher):
                  commands.append(('uninstall', 'raspy2dmd-uninstall'))
          else:
              commands.append(('install', 'raspy2dmd-install-here'))
@@ -75,7 +75,22 @@ index 3f372b5..553d91d 100644
          # In the order of reading : the settings, the commands, Retour
          entries = [('setting',) + item for item in settings] + [('command',) + item + (None,) for item in commands] + [('back', 'back', 'back', None)]
          selected = max(0, min(selected, len(entries) - 1))
-@@ -173,7 +201,8 @@ def raspy2dmd_menu(screen, dispatcher):
+ 
+         screen.display_background()
+-        screen.menu_header(translate(screen, 'raspy2dmd'),
+-                           translate(screen, 'raspy2dmd-scan' if here else 'raspy2dmd-remote'))
++        if here:
++            subtitle = translate(screen, 'raspy2dmd-scan')
++        elif pico_mode(screen):
++            # Mode carte Pico : ce sous-titre est masqué, rien à sa place (complément 93)
++            subtitle = None
++        else:
++            subtitle = translate(screen, 'raspy2dmd-remote')
++        screen.menu_header(translate(screen, 'raspy2dmd'), subtitle)
+         # The QR code of its web page : here, the name of the Raspberry (it stays when the IP
+         # changes) and its IP ; another Raspberry : the one connected to the MQTT of the borne
+         side = int(min(4 * unit_x, screen.res['y'] * 0.3))
+@@ -173,7 +207,8 @@ def raspy2dmd_menu(screen, dispatcher):
              for url in urls:
                  screen.blit_text(url, left.x, text_y, left.width, line, screen.colorset['menu-text-white'])
                  text_y += line
@@ -85,7 +100,7 @@ index 3f372b5..553d91d 100644
              cmenueditor.paragraph(screen, translate(screen, 'raspy2dmd-remote-unknown'),
                                    pygame.Rect(left.x, text_y, left.width, int(3 * unit_y)), screen.colorset['menu-text-white'])
              text_y += int(3 * unit_y)
-@@ -234,7 +263,9 @@ def raspy2dmd_menu(screen, dispatcher):
+@@ -234,7 +269,9 @@ def raspy2dmd_menu(screen, dispatcher):
          elif key in ('left', 'right', 'S11', 'S6'):
              if kind in ('setting', 'command'):
                  other = [index for index, entry in enumerate(entries) if entry[0] == ('command' if kind == 'setting' else 'setting')]

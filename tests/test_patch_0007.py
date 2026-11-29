@@ -13,7 +13,9 @@ carte Pico ([SectionAdvanced] hardware = pico) :
 - cdmdmenu.py : boutons Raspy2DMD install, start, update et uninstall masqués, et la sélection
   reste en place quand aucune commande ne reste ; masqués aussi (complément 89) le texte
   raspy2dmd-remote-unknown et la note de version (version_note : écran principal et sous-menu
-  « Affichage du score ») ; l'en-tête raspy2dmd-remote et le reste du menu ne changent pas.
+  « Affichage du score ») ; masqué aussi (complément 93) le sous-titre raspy2dmd-remote de
+  l'en-tête (rien à sa place ; raspy2dmd-scan, si Raspy2DMD est installé ici, gardé) ; le reste
+  du menu ne change pas.
 En mode normal, mêmes résultats que l'original (copie de référence, lecture seule).
 Aucun accès réseau : cupdate est remplacé par un enregistreur. Sautés si la copie de
 référence est absente.
@@ -130,6 +132,7 @@ class Patch0007(unittest.TestCase):
     known = True
     address = None
     paragraphs = None
+    headers = None
 
     @classmethod
     def setUpClass(cls):
@@ -416,7 +419,14 @@ class Patch0007(unittest.TestCase):
 
             module.button = button
             original_header = screen.menu_header
-            screen.menu_header = lambda *a, **k: (turns.append([]), original_header())
+
+            def header(*a, **k):
+                turns.append([])
+                if self.headers is not None:
+                    self.headers.append((a, k))
+                original_header()
+
+            screen.menu_header = header
             module.raspy2dmd_menu(screen, None)
             return turns
         finally:
@@ -486,6 +496,47 @@ class Patch0007(unittest.TestCase):
                             self.assertEqual(
                                 self.dmd_paragraphs("patched", pico, here, known, address),
                                 self.dmd_paragraphs("original", None, here, known, address))
+
+    # --- cdmdmenu.py : sous-titre de l'en-tête masqué en mode Pico (complément 93) -------------
+
+    def dmd_headers(self, which, pico, here, running=True):
+        """Les arguments de menu_header au premier tour de raspy2dmd_menu."""
+        self.headers = []
+        try:
+            self.dmd_commands(which, pico, here, running)
+            return self.headers[0]
+        finally:
+            self.headers = None
+
+    @staticmethod
+    def subtitle_of(header):
+        args, kwargs = header
+        return args[1] if len(args) > 1 else kwargs.get("subtxt")
+
+    def test_dmd_pico_mode_hides_remote_subtitle(self):
+        # Raspy2DMD absent d'ici (cas de la carte Pico) : titre seul, aucun sous-titre
+        for running in (False, True):
+            with self.subTest(running=running):
+                args, kwargs = self.dmd_headers("patched", True, False, running)
+                self.assertEqual(args[0], "raspy2dmd")
+                self.assertIsNone(self.subtitle_of((args, kwargs)))
+                self.assertNotIn("raspy2dmd-remote", list(args) + list(kwargs.values()))
+
+    def test_dmd_pico_mode_keeps_scan_subtitle(self):
+        # Raspy2DMD installé ici : le sous-titre raspy2dmd-scan reste (décision du complément 93)
+        self.assertEqual(self.subtitle_of(self.dmd_headers("patched", True, True)), "raspy2dmd-scan")
+
+    def test_dmd_normal_mode_shows_remote_subtitle(self):
+        # Garde-fou du test : en mode normal, le sous-titre raspy2dmd-remote est bien passé
+        self.assertEqual(self.subtitle_of(self.dmd_headers("patched", False, False)), "raspy2dmd-remote")
+
+    def test_dmd_headers_normal_mode_identical_to_original(self):
+        for here in (False, True):
+            for running in (False, True):
+                for pico in (None, False):
+                    with self.subTest(here=here, running=running, pico=pico):
+                        self.assertEqual(self.dmd_headers("patched", pico, here, running),
+                                         self.dmd_headers("original", None, here, running))
 
     def test_version_note_pico_mode_none(self):
         # Écran principal (style None) et sous-menu « Affichage du score » (style choisi)
