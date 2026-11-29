@@ -70,6 +70,13 @@ class InstallationUpdateLibTest(unittest.TestCase):
         self.assertIn("non vérifié sur le Pi", part)
         self.assertIn("code 256", part)
 
+    def test_blinka_means_board_in_section_11(self):
+        # « Sans Blinka » : module board d'Adafruit-Blinka (patch 0001), que le paquet PWM posé
+        # par update_lib.sh ne fournit pas (complément 96)
+        part = section(self.text, "## 11.", "## 12.")
+        self.assertIn("module `board`", part)
+        self.assertIn("Adafruit-Blinka-Raspberry-Pi-PWM", part)
+
     def test_command_in_section_14_3(self):
         self.assertIn(COMMAND, section(self.text, "### 14.3", "### 14.4"))
 

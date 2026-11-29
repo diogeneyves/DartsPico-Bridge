@@ -583,7 +583,9 @@ Spécification § 9.4 ; [`pi/patches/README.md`](../pi/patches/README.md).
   Pico, l'écrit dans son journal et ouvre l'assistant. Le choix **« Carte Pico »** applique le préréglage
   (`[SectionAdvanced] hardware = pico`, boutons, Toys, voyants, `sound_output = hdmi` si la valeur était
   `auto` ou vide) et propose la table de l'anneau de LED de la cible : 204 LED sans pneu, 244 avec pneu,
-  ou aucune (patchs 0002 et 0004).
+  ou aucune (patchs 0002 et 0004). « Blinka » désigne ici le module `board` du paquet pip
+  Adafruit-Blinka (patch 0001, `read_hardware_mode()`) ; Adafruit-Blinka-Raspberry-Pi-PWM, posé par
+  `scripts/update_lib.sh` au point précédent, ne fournit pas ce module et ne change pas ce choix.
 - **Configuration existante** (`~/.raspydarts/raspydarts.cfg`) : `tools/migrate_to_pico.py` applique le
   même préréglage. Par défaut il écrit une copie `<fichier>.pico` ; `--dry-run` n'écrit rien ;
   `--in-place` remplace l'original après une sauvegarde horodatée (*non vérifié sur un autre Pi*) :
