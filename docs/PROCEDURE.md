@@ -361,8 +361,8 @@ Spécification § 9.9, « Écran HDMI dédié » (complément 72). Le service de
 en plein écran sur un écran branché au **2e port micro-HDMI** du Pi 4 (sortie **`HDMI-A-2`**, le
 port le plus loin de l'alimentation USB-C). Le jeu reste sur le 1er port (`HDMI-A-1`) et n'est pas
 modifié ; `hwd` non plus : avec une 75 W branchée, les deux affichent la même image. **Coupé par
-défaut** (`hdmi_output = 0`). **Essai réel sur place : à faire**, rien n'est encore vérifié sur le
-Pi (voir § 3.4).
+défaut** (`hdmi_output = 0`). **Essai réel sur place : fait**, constaté par l'auteur les 28 et
+29/11/2026 (voir § 3.4).
 
 ### 3.1 Disposition des écrans (une fois, sur le Pi, avec un clavier et une souris)
 
@@ -425,10 +425,16 @@ Pour couper : `hdmi_output = 0`, puis relancer le service.
 ### 3.4 Essai réel sur place (avec l'auteur ; complément 90)
 
 - Image sur l'écran du DMD (chemin `accelerated`), débranchement et rebranchement à chaud :
-  **constaté par l'auteur le 28/11/2026**. Nom de l'écran vu par SDL : écrit dans la ligne
-  `full screen on HDMI-A-2, SDL name "…"` depuis le complément 90, à relever au prochain essai.
-- Vidéos du jeu : `cvlc` les ouvre en plein écran sans choisir l'écran (limite acceptée) ;
-  vérifier sur lequel elles paraissent : **à faire**.
+  **constaté par l'auteur le 28/11/2026**. Nom de l'écran vu par SDL, écrit dans la ligne
+  `full screen on HDMI-A-2, SDL name "…"` depuis le complément 90 : **relevé le 29/11/2026**,
+  `"Philips Consumer Electronics Company Philips FTV 0x01010101 (HDMI-A-2)"`.
+- Vidéos du jeu : `cvlc` les ouvre en plein écran sans choisir l'écran (limite acceptée). Vidéo
+  d'intro de Low_Score (`cvlc --fullscreen`) : elle s'ouvre sur **l'écran du jeu (`HDMI-A-1`)**,
+  l'écran du DMD (`HDMI-A-2`) reste visible et intact, le clavier du jeu répond encore après la
+  vidéo : **constaté par l'auteur le 29/11/2026** (complément 91). Captures `grim -o HDMI-A-1` et
+  `grim -o HDMI-A-2` prises pendant la lecture, vérifiées par Claude Code : la vidéo couvre tout
+  `HDMI-A-1`, `HDMI-A-2` montre l'image normale du DMD. Seule l'intro a été essayée ; les vidéos des
+  fléchettes passent par la même commande.
 - Clavier du jeu : il garde la main quand l'écran du DMD s'ouvre : **constaté par l'auteur le
   29/11/2026**.
 - Écran du DMD fixé à `HDMI-A-2` dans le code : pas de clé pour en choisir un autre (complément 90).
