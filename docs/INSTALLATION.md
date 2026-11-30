@@ -248,7 +248,14 @@ Accès depuis un téléphone sur le même Wi-Fi, à `http://<ADRESSE-DU-PI>:8080
 seule, sans boutons, **constaté par l'auteur le 29/11/2026** (galerie lancée par le jeu depuis une
 copie d'essai du jeu patché, pas depuis une installation par `apply_patches.sh`).
 
-*Non vérifié* : le QR code, une vraie suppression avec mot de passe, le
+QR code de l'écran Galerie de la borne (bouton Galerie, F6, `menus/defaults.yaml:65-68` à
+`8fa61ff`) : **vu et scanné par l'auteur le 30/11/2026**, dans la même copie d'essai ; il mène à
+`http://<ADRESSE-DU-PI>:8080/`. Le navigateur du téléphone montre une page blanche, avec
+seulement l'adresse dans la barre, tant que le téléphone n'est pas sur le Wi-Fi du réseau local
+du Pi (constaté) ; la page de la galerie est conforme une fois le téléphone sur ce Wi-Fi
+(constaté).
+
+*Non vérifié* : une vraie suppression avec mot de passe, le
 repli sans `systemd-run` (galerie lancée avec le jeu, journal `logs/gallery.log`), la remise à zéro
 des sorties par `hwd` après `kill -9` du jeu.
 

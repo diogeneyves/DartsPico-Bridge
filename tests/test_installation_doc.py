@@ -3,6 +3,7 @@
 """Cohérence de docs/INSTALLATION.md et docs/PROCEDURE.md (complément 77) : marqueurs sous une
 seule forme, aucun numéro de série réel, aucun chemin personnel, liens relatifs vers des fichiers
 présents, options de tools/install_services.sh citées par INSTALLATION.md présentes dans le script.
+Depuis le complément 99, le QR code de la galerie (§ 4.3) est dit vu, et non plus « non vérifié ».
 """
 
 import re
@@ -86,6 +87,34 @@ class InstallationDocTest(unittest.TestCase):
         for option in sorted(options):
             with self.subTest(option=option):
                 self.assertIn(option, usage)
+
+    def test_gallery_qr_code_seen(self):
+        # Complément 99 : le QR code de la galerie, vu et scanné par l'auteur le 30/11/2026,
+        # n'est plus « non vérifié » au § 4.3 ; la page blanche hors du Wi-Fi local est dite.
+        paragraphs = section_paragraphs(read(INSTALLATION), "### 4.3", "## 5.")
+        unverified = [p for p in paragraphs if p.startswith("*Non vérifié*")]
+        self.assertEqual(len(unverified), 1, "§ 4.3 : un seul paragraphe « *Non vérifié* »")
+        self.assertNotIn("QR code", unverified[0])
+        seen = [p for p in paragraphs if "QR code" in p and "30/11/2026" in p]
+        self.assertEqual(len(seen), 1, "§ 4.3 : un paragraphe du QR code daté du 30/11/2026")
+        for words in ("http://<ADRESSE-DU-PI>:8080/", "page blanche", "Wi-Fi"):
+            with self.subTest(words=words):
+                self.assertIn(words, " ".join(seen[0].split()))
+
+    def test_section_paragraphs_witness(self):
+        text = "## 4\n### 4.3 A\n\nun\ndeux\n\ntrois\n## 5. B\nquatre"
+        self.assertEqual(section_paragraphs(text, "### 4.3", "## 5."),
+                         ["### 4.3 A", "un\ndeux", "trois"])
+
+
+def section_paragraphs(text, start, end):
+    """Paragraphes (séparés par une ligne vide) entre la ligne de titre qui commence par start et
+    la suivante qui commence par end ; le titre est le premier."""
+    lines = text.split("\n")
+    first = next(i for i, line in enumerate(lines) if line.startswith(start))
+    last = next(i for i in range(first + 1, len(lines)) if lines[i].startswith(end))
+    body = "\n".join(lines[first:last])
+    return [p.strip() for p in re.split(r"\n\s*\n", body) if p.strip()]
 
 
 if __name__ == "__main__":
