@@ -101,6 +101,22 @@ class InstallationDocTest(unittest.TestCase):
             with self.subTest(words=words):
                 self.assertIn(words, " ".join(seen[0].split()))
 
+    def test_hwd_load_static_screen_measured(self):
+        # Complément 100 : la mesure du 30/11/2026 (sans images, écran fixe, Attract Mode) est
+        # faite ; le « À faire » du § 2.4 disparaît, les mesures et les commandes de la séance
+        # sont écrites, la copie du toml dans ~ (pas de chemin personnel).
+        paragraphs = section_paragraphs(read(PROCEDURE), "### 2.4", "### 2.5")
+        flat = " ".join(" ".join(paragraphs).split())
+        self.assertNotIn("*À faire* : la mesure sur un écran fixe", flat)
+        dated = [p for p in paragraphs if "30/11/2026" in p and "Charge de `hwd`" in p]
+        self.assertEqual(len(dated), 1, "§ 2.4 : un paragraphe « Charge de `hwd` » du 30/11/2026")
+        for words in ("3,5 %", "4,2 %", "1,1 %", "12,2 %", "10,8 %", "1 image/s",
+                      "Commandes de la séance", "~/dmd.toml.avant-c100",
+                      "mosquitto_sub -h 127.0.0.1 -t raspydarts/hw/dmd/frame -F '%l' -W 10 | wc -l",
+                      "cmp /etc/raspydarts/dmd.toml ~/dmd.toml.avant-c100"):
+            with self.subTest(words=words):
+                self.assertIn(words, flat)
+
     def test_section_paragraphs_witness(self):
         text = "## 4\n### 4.3 A\n\nun\ndeux\n\ntrois\n## 5. B\nquatre"
         self.assertEqual(section_paragraphs(text, "### 4.3", "## 5."),

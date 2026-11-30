@@ -243,8 +243,60 @@ a=$(systemctl show -p CPUUsageNSec --value raspydarts-hwd); sleep 60; b=$(system
 
 Répartition **estimée, non mesurée** : environ 3,4 % pour `hwd` sans le service de rendu et
 environ 8,5 % pour les images reçues (comparaison des tuiles et `encode_tile`, en Python) ; le fil
-MQTT et la lecture du port du Pico ne sont pas isolés. *À faire* : la mesure sur un écran fixe,
-sans images. Aucun seuil (spécification, point 32 du § 12).
+MQTT et la lecture du port du Pico ne sont pas isolés. La mesure sans images et sur un écran fixe
+a été faite le 30/11/2026, voir le paragraphe suivant. Aucun seuil (spécification, point 32 du
+§ 12).
+
+**Charge de `hwd`, sans images, sur un écran fixe et en Attract Mode** (mesurée par l'auteur le
+30/11/2026, entre 10:12 et 10:24 ; complément 100) : services réels, révision `4d33442`, vrai Pico 2
+sans câblage, Interstate 75 W sans dalles, `hdmi_output = 1`, page du DMD virtuel (8081) ouverte,
+galerie de la copie d'essai en marche. Même commande que ci-dessus, lue pour `raspydarts-hwd` et,
+en B et C, pour `raspydarts-dmd` dans la même fenêtre de 60 s. Les images publiées sont comptées sur
+10 s juste avant et juste après chaque fenêtre, jamais pendant.
+
+- A : `raspydarts-dmd` arrêté, aucune image : `hwd` **3,5 %** d'un cœur.
+- B : écran d'accueil fixe « RASPYDARTS », vu par l'auteur sur `HDMI-A-2` ; 10 images en 10 s
+  avant et après : `hwd` **4,2 %**, service de rendu **1,1 %**.
+- C : Attract Mode, plusieurs GIF vus par l'auteur ; 149 et 150 images en 10 s : `hwd`
+  **12,2 %**, service de rendu **10,8 %**.
+
+Un écran fixe n'est pas « sans images » : le service de rendu republie l'image fixe une fois par
+seconde et `hwd` envoie environ un `FRAME` par seconde (`dmd_full_period_ms` = 1000). Sur
+l'accueil, `hwd` reçoit donc encore 1 image/s ; seul le service de rendu arrêté (A) donne une mesure
+sans images. **Déduit** : A et C confirment les mesures du 29/11/2026 ; le surcoût de `hwd` croît
+avec le nombre d'images reçues, environ 0,6 à 0,7 point d'un cœur par image/s reçue ; une seule
+mesure par cas. *Non vérifié* : la part de la réception MQTT et celle de la comparaison des tuiles.
+
+Pour garder l'accueil fixe pendant la mesure, `attract_delay_s` est porté à 3600 (le maximum) le
+temps de la mesure, puis remis à 15. Commandes de la séance, sur le Pi ; la copie va ici dans le
+dossier personnel (`~/dmd.toml.avant-c100`), adaptation à effacer après le `cmp`. Copie, sans sudo :
+
+```bash
+cp -p /etc/raspydarts/dmd.toml ~/dmd.toml.avant-c100
+```
+
+Changement (seule la ligne 9 change), puis redémarrage de `raspydarts-dmd` :
+
+```bash
+sudo sed -i "s/^attract_delay_s = 15 /attract_delay_s = 3600 /" /etc/raspydarts/dmd.toml && grep -n "^attract_delay_s" /etc/raspydarts/dmd.toml
+```
+
+Comptage des images publiées pendant 10 s, hors de la fenêtre de mesure :
+
+```bash
+mosquitto_sub -h 127.0.0.1 -t raspydarts/hw/dmd/frame -F '%l' -W 10 | wc -l
+```
+
+Retour arrière (le fichier doit être identique à sa copie), puis redémarrage de `raspydarts-dmd` ;
+ensuite, effacement de la copie (adaptation, hors séance) :
+
+```bash
+sudo sed -i "s/^attract_delay_s = 3600 /attract_delay_s = 15 /" /etc/raspydarts/dmd.toml && grep -n "^attract_delay_s" /etc/raspydarts/dmd.toml && cmp /etc/raspydarts/dmd.toml ~/dmd.toml.avant-c100 && echo identique
+```
+
+```bash
+rm ~/dmd.toml.avant-c100
+```
 
 ### 2.5 Activation au démarrage du Pi
 
