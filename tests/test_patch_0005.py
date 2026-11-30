@@ -22,6 +22,7 @@ import tempfile
 import textwrap
 import types
 import unittest
+from unittest import mock
 
 import _orig
 import _paths  # noqa: F401
@@ -123,8 +124,17 @@ class Patch0005(unittest.TestCase):
         shutil.rmtree(cls.tmp)
         assert _orig.status() == "", "le test a écrit dans la copie de référence"
 
-    def run_blocks(self, source, hardware, leds, file_exists=True):
-        """Les deux blocs de raspydarts.py ; renvoie ce qu'ils ont fait."""
+    def run_blocks(self, source, hardware, leds, file_exists=True, setpriv=False):
+        """Les deux blocs de raspydarts.py ; renvoie ce qu'ils ont fait.
+
+        setpriv : présence simulée de setpriv (shutil.which), pour ne pas dépendre de la machine.
+        """
+        with mock.patch("shutil.which",
+                        lambda name, *a, **k: "/usr/bin/setpriv" if setpriv and name == "setpriv"
+                        else None):
+            return self._run_blocks(source, hardware, leds, file_exists)
+
+    def _run_blocks(self, source, hardware, leds, file_exists):
         popen = []
 
         def fake_popen(cmd, **kwargs):
@@ -195,6 +205,22 @@ class Patch0005(unittest.TestCase):
             self.assertEqual(env["PYTHONPATH"].split(os.pathsep)[0], shims)
             self.assertEqual(env["DARTSPICO_BRIDGE_LED_CHANNEL"], channel)
             self.assertEqual(env["RASPYDARTS_MQTT_HOST"], BROKER)
+
+    def test_pico_mode_setpriv_prefix(self):
+        # Complément 102 : setpriv --pdeathsig TERM en tête si setpriv est trouvé, rien d'autre
+        # ne change ; mode normal (sudo) identique à l'original
+        without = self.run_blocks(self.patched, "pico", LEDS_PICO)
+        done = self.run_blocks(self.patched, "pico", LEDS_PICO, setpriv=True)
+        for (cmd, kwargs), (before, before_kw) in zip(done["popen"], without["popen"]):
+            self.assertEqual(cmd, ["setpriv", "--pdeathsig", "TERM"] + before)
+            self.assertEqual(kwargs, before_kw)
+        self.assertEqual(len(done["popen"]), 2)
+        # (en mode Pico, PIN_STRIPLED = "0" est un canal de la carte : pas un cas du mode normal)
+        for hardware, leds in ((None, LEDS_NORMAL), (None, dict(LEDS_NORMAL, PIN_STRIPLED="0")),
+                               ("pico", LEDS_NORMAL)):
+            with self.subTest(leds=leds, hardware=hardware):
+                self.assertEqual(self.run_blocks(self.patched, hardware, leds, setpriv=True),
+                                 self.run_blocks(self.original, None, leds, setpriv=True))
 
     def test_pico_mode_channels(self):
         # Canaux 0 à 2 acceptés, dans les deux sens ; autre valeur : pas de serveur

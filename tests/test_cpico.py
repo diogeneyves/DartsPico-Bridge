@@ -555,6 +555,83 @@ class ShimDetails(unittest.TestCase):
                 hwbus.parse_command(self.got[-2][1])               # accepté par hwd
 
 
+# ------------------------------------------------ serveurs LED liés au jeu (complément 102)
+
+LEDS = {"PIN_TARGETLED": "0", "BRI_TARGETLED": "50", "TYP_TARGETLED": "grb",
+        "PIN_STRIPLED": "1", "NBR_STRIPLED": "60", "BRI_STRIPLED": "30", "TYP_STRIPLED": "rgb"}
+STRIP_CMD = ["python3", "addons/StripLeds_Server.py", "-host=broker", "-type=rgb", "9",
+             "raspydarts/stripLeds", "18", "60", "30"]
+TARGET_CMD = ["python3", "/opt/raspydarts/addons/TargetLeds_Server.py", "-host=broker",
+              "-type=grb", "-bgcolors=red", "-bgbrightness=40", "10", "raspydarts/targetLeds",
+              "{'S1': '0'}", "18", "50"]
+PDEATHSIG = ["setpriv", "--pdeathsig", "TERM"]
+
+
+class LedServerParentDeath(unittest.TestCase):
+    """setpriv --pdeathsig TERM en tête des commandes ; repli sans setpriv (point 33)."""
+
+    def setUp(self):
+        cpico._reset_shared()
+        self.addCleanup(cpico._reset_shared)
+        self.which_calls = []
+        self.saved_which = shutil.which
+        self.addCleanup(setattr, shutil, "which", self.saved_which)
+
+    def which(self, found):
+        def fake(name, mode=os.F_OK | os.X_OK, path=None):
+            self.which_calls.append((name, path))
+            return "/usr/bin/setpriv" if found and name == "setpriv" else None
+        shutil.which = fake
+
+    def commands(self, environ=None):
+        env = {"PATH": "/usr/local/bin:/usr/bin"} if environ is None else environ
+        strip, _ = cpico.strip_server("/opt/raspydarts", "broker", "raspydarts/stripLeds",
+                                      LEDS, environ=env)
+        target, _ = cpico.target_server("/opt/raspydarts", "broker", "raspydarts/targetLeds",
+                                        LEDS, {"S1": "0"}, "red", 40, environ=env)
+        return strip, target
+
+    def warnings(self):
+        logs = Logs()
+        FakeMqttModule.Client.instances = []
+        cpico.shared(logs, mqtt_module=FakeMqttModule)
+        return logs.lines
+
+    def test_prefixed_when_setpriv_found(self):
+        self.which(True)
+        strip, target = self.commands()
+        self.assertEqual(strip, PDEATHSIG + STRIP_CMD)
+        self.assertEqual(target, PDEATHSIG + TARGET_CMD)
+        self.assertEqual(self.warnings(), [])
+
+    def test_which_uses_path_of_server_environment(self):
+        self.which(True)
+        self.commands({"PATH": "/chemin/du/serveur"})
+        self.assertEqual(set(self.which_calls), {("setpriv", "/chemin/du/serveur")})
+
+    def test_unchanged_and_warning_when_setpriv_missing(self):
+        self.which(False)
+        strip, target = self.commands()
+        self.assertEqual(strip, STRIP_CMD)
+        self.assertEqual(target, TARGET_CMD)
+        lines = self.warnings()
+        self.assertEqual(len(lines), 1, lines)              # un seul avertissement, deux serveurs
+        self.assertIn("setpriv", lines[0])
+        self.assertTrue(lines[0].isascii(), lines[0])       # en anglais
+        self.assertEqual(self.warnings(), [])               # écrit une fois
+
+    def test_warning_does_not_print(self):
+        self.which(False)
+        out = subprocess.run(
+            [sys.executable, "-c",
+             "import sys; sys.path[:0] = %r; import shutil; shutil.which = lambda *a, **k: None; "
+             "import cpico; cpico.strip_server('/r', 'b', 't', %r, environ={})"
+             % ([os.path.dirname(cpico.__file__), os.path.dirname(cpico.hwbus.__file__),
+                 os.path.dirname(cpico.P.__file__)], LEDS)],
+            capture_output=True, text=True, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual((out.stdout, out.stderr), ("", ""))
+
 
 # ------------------------------------------------ monnayeur absent (D4)
 

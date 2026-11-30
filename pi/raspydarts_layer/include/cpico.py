@@ -17,6 +17,7 @@ pico_proto.py (shared/).
 
 import json
 import os
+import shutil
 import sys
 import threading
 import time
@@ -65,11 +66,18 @@ HOLD_END = 2.0
 _SHARED = None
 
 
+# Avertissements des fonctions qui n'ont pas l'objet logs du jeu (strip_server, target_server,
+# appelées par le patch 0005 avant Craspberry) : écrits dans le journal par shared().
+_PENDING_WARNINGS = []
+
+
 def shared(logs, **kwargs):
     """Le lien unique du jeu : Craspberry peut être créé deux fois (raspydarts.py:267-274)."""
     global _SHARED
     if _SHARED is None:
         _SHARED = PicoLink(logs, **kwargs)
+    while _PENDING_WARNINGS:
+        logs.warning(_PENDING_WARNINGS.pop(0))
     return _SHARED
 
 
@@ -77,6 +85,7 @@ def _reset_shared():
     """Pour les tests."""
     global _SHARED
     _SHARED = None
+    del _PENDING_WARNINGS[:]
 
 
 def _paho():
@@ -568,6 +577,23 @@ def led_server_env(root_dir, channel, broker, environ=None):
     return env
 
 
+# Point 33 (complément 102) : chaque serveur reçoit TERM quand le processus du jeu disparaît
+# (kill -9, Redémarrer, erreur, sortie normale), par PR_SET_PDEATHSIG. Les Popen du patch 0005
+# sont dans le fil principal du jeu, qui ne finit qu'avec lui. Sans setpriv : commande d'avant.
+PDEATHSIG_PREFIX = ["setpriv", "--pdeathsig", "TERM"]
+SETPRIV_MISSING = ("setpriv not found: LED servers started without --pdeathsig, "
+                   "they will outlive the game if it is killed")
+
+
+def _parent_death_prefix(env):
+    """PDEATHSIG_PREFIX si setpriv est sur le PATH du serveur ; sinon [] et un avertissement."""
+    if shutil.which("setpriv", path=env.get("PATH")):
+        return list(PDEATHSIG_PREFIX)
+    if SETPRIV_MISSING not in _PENDING_WARNINGS:
+        _PENDING_WARNINGS.append(SETPRIV_MISSING)
+    return []
+
+
 def strip_server(root_dir, broker, topic, config_leds, environ=None):
     """(commande, environnement) de StripLeds_Server.py, comme raspydarts.py, sans sudo."""
     cmd = (["python3", "addons/StripLeds_Server.py", "-host=%s" % broker]
@@ -575,7 +601,8 @@ def strip_server(root_dir, broker, topic, config_leds, environ=None):
            + ["9", "%s" % topic, LED_SERVER_PIN, "%s" % config_leds["NBR_STRIPLED"],
               "%s" % config_leds["BRI_STRIPLED"]])
     channel = led_channel(config_leds["PIN_STRIPLED"])
-    return cmd, led_server_env(root_dir, channel, broker, environ)
+    env = led_server_env(root_dir, channel, broker, environ)
+    return _parent_death_prefix(env) + cmd, env
 
 
 def target_server(root_dir, broker, topic, config_leds, config_target_leds, bgcolors,
@@ -587,4 +614,5 @@ def target_server(root_dir, broker, topic, config_leds, config_target_leds, bgco
               "%s" % topic, "%s" % config_target_leds, LED_SERVER_PIN,
               "%s" % config_leds["BRI_TARGETLED"]])
     channel = led_channel(config_leds["PIN_TARGETLED"])
-    return cmd, led_server_env(root_dir, channel, broker, environ)
+    env = led_server_env(root_dir, channel, broker, environ)
+    return _parent_death_prefix(env) + cmd, env
