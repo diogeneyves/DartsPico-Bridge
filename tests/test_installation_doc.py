@@ -4,6 +4,8 @@
 seule forme, aucun numéro de série réel, aucun chemin personnel, liens relatifs vers des fichiers
 présents, options de tools/install_services.sh citées par INSTALLATION.md présentes dans le script.
 Depuis le complément 99, le QR code de la galerie (§ 4.3) est dit vu, et non plus « non vérifié ».
+Depuis le complément 101, le § 7.1 décrit les règles de la Release du `.uf2` (tag, fichiers,
+empreinte, pré-version), et le § 14.5 y renvoie.
 """
 
 import re
@@ -116,6 +118,25 @@ class InstallationDocTest(unittest.TestCase):
                       "cmp /etc/raspydarts/dmd.toml ~/dmd.toml.avant-c100"):
             with self.subTest(words=words):
                 self.assertIn(words, flat)
+
+    def test_uf2_release_rules(self):
+        # Complément 101 : § 7.1 reste « [À VENIR] » mais décrit le tag, les trois fichiers, le
+        # contrôle de l'empreinte et la pré-version ; § 14.5 ne dit plus « pas encore de Release »
+        # sans condition et renvoie à la Release une fois publiée.
+        install = read(INSTALLATION)
+        flat71 = " ".join(" ".join(section_paragraphs(install, "### 7.1", "### 7.2")).split())
+        for words in ("[À VENIR]", "`i75w-v0.1.0`", "`PROJECT_VERSION`", "`i75w_display.uf2`",
+                      "`i75w_display.uf2.sha256`", "`licenses.zip`", "résumé de la CI",
+                      "4e2012ff9d35b07939804235549b3989070cc37ca9a13f51796d59f3cfa03141",
+                      "pre-release", "M5", "A8 et A9", "sha256sum -c i75w_display.uf2.sha256",
+                      "complément 101"):
+            with self.subTest(section="7.1", words=words):
+                self.assertIn(words, flat71)
+        flat145 = " ".join(" ".join(section_paragraphs(install, "### 14.5", "### 14.6")).split())
+        self.assertNotIn("pas encore de Release)", flat145)
+        for words in ("`i75w-vX.Y.Z`", "section 7.1"):
+            with self.subTest(section="14.5", words=words):
+                self.assertIn(words, flat145)
 
     def test_section_paragraphs_witness(self):
         text = "## 4\n### 4.3 A\n\nun\ndeux\n\ntrois\n## 5. B\nquatre"

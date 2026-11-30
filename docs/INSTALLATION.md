@@ -335,10 +335,29 @@ Spécification § 8 et § 11.3 ; [`tools/bench_i75w/PROCEDURE.md`](../tools/benc
 
 ### 7.1 Récupérer le `.uf2`
 
-**[À VENIR]** Le firmware `i75w_display.uf2`, avec son empreinte `i75w_display.uf2.sha256`, sera publié
-dans une Release GitHub du dépôt. Aujourd'hui, il n'existe que comme artefact de la CI (job `i75w-uf2`,
-gardé 30 jours, § 8) : un zip avec `i75w_display.uf2`, `i75w_display.uf2.sha256` (empreinte du seul
-`.uf2`) et le dossier `licenses/` (licences du Pico SDK, de TinyUSB et de Pimoroni, complément 79).
+**[À VENIR]** Le firmware sera publié dans une Release GitHub du dépôt (règles : spécification § 8,
+complément 101). Aucune Release n'existe encore.
+
+- **Tag** : `i75w-vX.Y.Z`, où `X.Y.Z` est la version du firmware, `PROJECT_VERSION` du
+  `CMakeLists.txt` (renvoyée par `HELLO`). Première Release prévue : `i75w-v0.1.0`.
+- **Fichiers** (trois, séparés) : `i75w_display.uf2`, `i75w_display.uf2.sha256` (empreinte du seul
+  `.uf2`) et `licenses.zip` (licences du Pico SDK, de TinyUSB et de Pimoroni, complément 79).
+- **Empreinte** : écrite dans le texte de la Release ; c'est celle du résumé de la CI (job
+  `i75w-uf2`) du commit tagué. Pour `i75w-v0.1.0` :
+  `4e2012ff9d35b07939804235549b3989070cc37ca9a13f51796d59f3cfa03141`.
+- **Pré-version** : la Release est marquée « pre-release » jusqu'à la mise en service (M5). Elle ne
+  sera créée qu'après le flash de ce binaire et les essais A8 et A9 refaits sur place.
+
+Après téléchargement, contrôler l'empreinte, dans le dossier des fichiers ; la commande doit
+répondre `i75w_display.uf2: OK` :
+
+```bash
+sha256sum -c i75w_display.uf2.sha256
+```
+
+Aujourd'hui, le firmware n'existe que comme artefact de la CI (job `i75w-uf2`, gardé 30 jours,
+produit pour chaque commit, § 8) : un zip avec `i75w_display.uf2`, `i75w_display.uf2.sha256` et
+le dossier `licenses/`.
 
 ### 7.2 Flasher (*non vérifié depuis un clone* ; essayé par l'auteur au banc)
 
@@ -879,9 +898,11 @@ mpremote connect /dev/cible ls :
 sudo systemctl stop raspydarts-hwd
 ```
 
-Récupérer l'artefact de la CI (job `i75w-uf2`) de l'exécution du **commit de la même révision**
-(section 7.1 : pas encore de Release, artefact gardé 30 jours), et **garder le zip du firmware
-installé** : c'est le seul moyen de revenir en arrière après ces 30 jours.
+Récupérer les fichiers de la **même révision** que le reste de l'installation (section 7.1) :
+les fichiers de la Release `i75w-vX.Y.Z` si ce commit en a une ; sinon, l'artefact de la CI (job
+`i75w-uf2`) de l'exécution de ce commit, gardé 30 jours. Dans ce cas, **garder le zip du firmware
+installé** : sans Release, c'est le seul moyen de revenir en arrière après ces 30 jours.
+Contrôler l'empreinte (`sha256sum -c`, section 7.1).
 
 **Commandes** (depuis `<DOSSIER-PROJET>`, `.uf2` et `.sha256` dans le dossier courant, séries
 exportées comme à la section 7.2) : passage en BOOTSEL sans bouton, flash avec l'empreinte
