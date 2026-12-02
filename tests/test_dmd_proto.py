@@ -334,6 +334,179 @@ class Delta(unittest.TestCase):
                 self.assertEqual(cm.exception.code, D.ERR_DELTA)
 
 
+# --------------------------------------- delta_payload allégé (complément 104)
+# Copie figée de delta_payload, tile_bytes, rle_tile et encode_tile tels qu'à 67b6cf8 :
+# la nouvelle delta_payload doit rendre exactement les mêmes octets (point 32 du § 12).
+
+def _ref_tile_bytes(image, i):
+    row = D.WIDTH * 2
+    start = (i // D.TILES_X) * D.TILE * row + (i % D.TILES_X) * D.TILE * 2
+    out = bytearray(D.TILE_BYTES)
+    for y in range(D.TILE):
+        a = start + y * row
+        out[y * D.TILE * 2:(y + 1) * D.TILE * 2] = image[a:a + D.TILE * 2]
+    return bytes(out)
+
+
+def _ref_rle_tile(tile):
+    out = bytearray()
+    k = 0
+    while k < D.TILE_PIXELS:
+        c0 = tile[2 * k]
+        c1 = tile[2 * k + 1]
+        n = 1
+        while (k + n < D.TILE_PIXELS and tile[2 * (k + n)] == c0
+               and tile[2 * (k + n) + 1] == c1):
+            n += 1
+        out.append(n)
+        out.append(c0)
+        out.append(c1)
+        k += n
+    return bytes(out)
+
+
+def _ref_encode_tile(tile):
+    r = _ref_rle_tile(tile)
+    if len(r) < D.TILE_BYTES:
+        return bytes([D.TILE_RLE]) + r
+    return bytes([D.TILE_RAW]) + bytes(tile)
+
+
+def _ref_delta_payload(number, base, old, new):
+    if len(old) != D.PIXELS_BYTES or len(new) != D.PIXELS_BYTES:
+        raise ValueError("images de %d octets attendues" % D.PIXELS_BYTES)
+    mask = 0
+    parts = []
+    size = D.DELTA_HEADER
+    for i in range(D.TILE_COUNT):
+        t = _ref_tile_bytes(new, i)
+        if t != _ref_tile_bytes(old, i):
+            mask |= 1 << i
+            e = _ref_encode_tile(t)
+            size += len(e)
+            if size >= D.MAX_PAYLOAD:
+                return None
+            parts.append(e)
+    return struct.pack("<HHQ", number & 0xFFFF, base & 0xFFFF, mask) + b"".join(parts)
+
+
+def runs_tile(runs, c0=0x0000, c1=0xFFFF):
+    """Tuile de 128 octets faite de `runs` plages (1 à 64) de couleurs alternées."""
+    lengths = [64 // runs + (1 if k < 64 % runs else 0) for k in range(runs)]
+    return b"".join(struct.pack("<H", (c0, c1)[k % 2]) * n for k, n in enumerate(lengths))
+
+
+def with_tiles(image, tiles):
+    """Copie de `image` où les tuiles {i: 128 octets} sont remplacées."""
+    img = bytearray(image)
+    for i, t in tiles.items():
+        D.put_tile(img, i, t)
+    return bytes(img)
+
+
+class DeltaLighter(unittest.TestCase):
+    """Sortie identique octet pour octet à l'ancienne fonction (complément 104)."""
+
+    def same(self, old, new, number=1, base=0):
+        self.assertEqual(D.delta_payload(number, base, old, new),
+                         _ref_delta_payload(number, base, old, new))
+
+    def test_witness_tile_bytes_calls(self):
+        # Témoin : l'ancienne fonction appelle tile_bytes 128 fois par image ; la nouvelle
+        # ne l'appelle que pour les tuiles changées (b1, b2, b3).
+        img = pixels(11)
+        copy = bytes(bytearray(img))
+        one = with_tiles(img, {37: runs_tile(5)})
+        from unittest import mock
+        for name, new, expected in (("copie identique", copy, 0), ("1 tuile changée", one, 1)):
+            with self.subTest(name), mock.patch.object(D, "tile_bytes", wraps=D.tile_bytes) as tb:
+                D.delta_payload(2, 1, img, new)
+                self.assertEqual(tb.call_count, expected)
+
+    def test_identical(self):
+        img = pixels(12)
+        self.same(img, img)                                 # même objet
+        self.same(img, bytes(bytearray(img)))               # copie distincte
+        self.same(bytearray(img), img)                      # bytearray et bytes
+        self.same(solid(), solid())
+
+    def test_one_tile_each_position(self):
+        rnd = random.Random(13)
+        base = pixels(14)
+        flat = solid(0x1234)
+        for i in range(D.TILE_COUNT):
+            with self.subTest(tile=i):
+                noise = bytes(rnd.getrandbits(8) for _ in range(D.TILE_BYTES))
+                self.same(base, with_tiles(base, {i: noise}))          # tuile brute
+                self.same(flat, with_tiles(flat, {i: runs_tile(3)}))   # tuile RLE
+                # Un seul pixel changé, sur la ligne i % 8 de la tuile : chaque ligne est vue.
+                img = bytearray(flat)
+                set_pixel(img, (i % 16) * 8 + (i * 3) % 8, (i // 16) * 8 + i % 8, 0xF800)
+                self.same(flat, bytes(img))
+
+    def test_random_tiles(self):
+        rnd = random.Random(15)
+        for case in range(60):
+            with self.subTest(case=case):
+                base = pixels(100 + case) if case % 2 else solid(rnd.getrandbits(16))
+                tiles = {}
+                for i in rnd.sample(range(D.TILE_COUNT), rnd.randint(1, D.TILE_COUNT)):
+                    kind = rnd.randrange(3)
+                    if kind == 0:
+                        tiles[i] = bytes(rnd.getrandbits(8) for _ in range(D.TILE_BYTES))
+                    elif kind == 1:
+                        tiles[i] = runs_tile(rnd.randint(1, 64), rnd.getrandbits(16),
+                                             rnd.getrandbits(16))
+                    else:
+                        tiles[i] = runs_tile(1, rnd.getrandbits(16))
+                self.same(base, with_tiles(base, tiles))
+
+    def test_all_tiles(self):
+        self.same(solid(), pixels(16))                      # bruit : None (FRAME)
+        self.assertIsNone(D.delta_payload(1, 0, solid(), pixels(16)))
+        self.same(solid(), solid(0x07E0))                   # 64 tuiles RLE d'une plage
+        self.same(pixels(17), pixels(18))
+
+    def test_rle_raw_limits(self):
+        flat = solid()
+        for runs in (1, 2, 41, 42, 43, 44, 63, 64):
+            with self.subTest(runs=runs):
+                self.same(flat, with_tiles(flat, {9: runs_tile(runs)}))
+
+    def test_none_threshold(self):
+        # 63 tuiles brutes (8 139 octets) puis une tuile RLE de k plages : de 8 143 à 8 266.
+        noise = pixels(19)
+        raw = {i: D.tile_bytes(noise, i) for i in range(63)}
+        seen = set()
+        for k in range(1, 43):
+            with self.subTest(runs=k):
+                new = with_tiles(solid(), {**raw, 63: runs_tile(k)})
+                self.same(solid(), new)
+                p = D.delta_payload(1, 0, solid(), new)
+                seen.add(None if p is None else len(p))
+        self.assertIn(8191, seen)                           # 63 brutes + 17 plages
+        self.assertIn(None, seen)                           # 8 194 et plus
+        # 61 tuiles brutes + 3 tuiles RLE (35 + 34 + 34 plages) : 8 193 octets, tout juste.
+        raw61 = {i: D.tile_bytes(noise, i) for i in range(61)}
+        raw61.update({61: runs_tile(35), 62: runs_tile(34), 63: runs_tile(34)})
+        new = with_tiles(solid(), raw61)
+        self.same(solid(), new)
+        self.assertEqual(len(D.delta_payload(1, 0, solid(), new)), 8193)
+
+    def test_numbers_wrap(self):
+        a = pixels(20)
+        b = with_tiles(a, {0: runs_tile(2), 63: runs_tile(7)})
+        for number, base in ((0xFFFF, 0xFFFE), (0x10000, 0xFFFF), (0, 0xFFFF), (0x1FFFF, 0x10000)):
+            with self.subTest(number=number, base=base):
+                self.same(a, b, number, base)
+                self.same(a, a, number, base)
+
+    def test_bad_length(self):
+        for old, new in ((bytes(10), solid()), (solid(), bytes(8193))):
+            with self.assertRaises(ValueError):
+                D.delta_payload(1, 0, old, new)
+
+
 class Stats(unittest.TestCase):
     def test_codes_and_lengths(self):
         self.assertEqual((D.STATS_REQ, D.STATS), (0x08, 0x88))

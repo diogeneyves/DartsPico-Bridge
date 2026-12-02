@@ -214,18 +214,36 @@ def delta_payload(number, base, old, new):
     """
     if len(old) != PIXELS_BYTES or len(new) != PIXELS_BYTES:
         raise ValueError("images de %d octets attendues" % PIXELS_BYTES)
+    # Allègement (complément 104), sortie identique octet pour octet : les tuiles sont
+    # comparées par tranches de bytes (plus rapides que memoryview, sans chemin memcmp
+    # dans CPython) ; tile_bytes n'est appelée que pour les tuiles changées.
     mask = 0
     parts = []
     size = DELTA_HEADER
-    for i in range(TILE_COUNT):
-        t = tile_bytes(new, i)
-        if t != tile_bytes(old, i):
-            mask |= 1 << i
-            e = encode_tile(t)
-            size += len(e)
-            if size >= MAX_PAYLOAD:
-                return None
-            parts.append(e)
+    if old != new:                                  # b1 : image identique, masque nul
+        row = WIDTH * 2
+        band = TILE * row
+        seg = TILE * 2
+        for ty in range(TILES_Y):
+            b0 = ty * band
+            if old[b0:b0 + band] == new[b0:b0 + band]:
+                continue                            # b3 : bande égale, 16 tuiles sautées
+            lines = [b0 + y * row for y in range(TILE)
+                     if old[b0 + y * row:b0 + (y + 1) * row] != new[b0 + y * row:b0 + (y + 1) * row]]
+            for tx in range(TILES_X):               # b2 : seulement les lignes changées
+                x0 = tx * seg
+                for a in lines:
+                    if old[a + x0:a + x0 + seg] != new[a + x0:a + x0 + seg]:
+                        break
+                else:
+                    continue
+                i = ty * TILES_X + tx
+                mask |= 1 << i
+                e = encode_tile(tile_bytes(new, i))
+                size += len(e)
+                if size >= MAX_PAYLOAD:
+                    return None
+                parts.append(e)
     return struct.pack("<HHQ", number & 0xFFFF, base & 0xFFFF, mask) + b"".join(parts)
 
 
